@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.1.0
+
+Ordnungsposition als Aktivierung der GeKonf (Durchstich 2).
+
+- Neuer Typ in `typen.yaml`: `ordnungspositionen` (ID-Präfix `OP-`). Die Ordnungsposition selbst wird nicht verändert; der Benutzer nennt die Ziel-Position (`ziel_id`, `kuerzel`), die Spezifikation hält fest, welche Dossiertypen ihr zugeordnet werden.
+- Initialwert: genau ein Dossiertyp je Position wird bei der Neuanlage vorgeschlagen. Bei nur einem Dossiertyp ist er initial; bei mehreren fragt ans nach.
+- Die Zuordnung ist die «Aktivierung der GeKonf». Der Konfigurator darf sie nicht transportieren; der Administrator importiert oder stellt sie von Hand ein.
+- Playbook: neuer Abschnitt 4b, Runde 3 (Struktur) um die Aktivierung erweitert, Namensregel für die Zuordnung, Typische Fehler.
+- `ans_check.py` prüft Ordnungspositionen (Pflichtfelder, Verweise, Initialwert) und warnt bei Dossiertypen ohne Ordnungsposition.
+- Nicht enthalten: Aufbewahrung (folgt mit einem Beispielexport) und Eingangstypzuordnung (spätere Version).
+
 ## v2.0.0
 
 Strukturwechsel und Bereinigung nach dem ersten Testlauf (BAHT).
