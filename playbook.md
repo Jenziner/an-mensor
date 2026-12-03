@@ -46,7 +46,7 @@ Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `g
 | Geschäftsart | Typ eines Geschäftsvorfalls |
 | Fachdaten (SpecialData) | Individualisierbare Metadaten, einem Dossiertyp oder einer Geschäftsart zugewiesen |
 | Fachdatenobjekt (FDO) | Objekt mit Typ und beliebigen Fachdaten, verstanden als Register (z. B. Motorfahrzeuge, Lenker, Drucker) |
-| Prozess | Kann an einem Dossier und an einem Geschäftsvorfall hGngen; die Prozessvorlage wird zugeordnet. Der Prozess selbst besteht aus Aktivitäten in einer Hierarchie |
+| Prozess | Kann an einem Dossier und an einem Geschäftsvorfall hängen; die Prozessvorlage wird zugeordnet. Der Prozess selbst besteht aus Aktivitäten in einer Hierarchie |
 | Gruppe | Organisationseinheit als Empfänger; die federführende Organisationseinheit eines Dossiers ist immer eine Gruppe |
 
 Denkmodell des Hauses: Ein Dossier ist ein Geschäft mit Auslöser, Veränderung und Abschluss. Die Veränderung geschieht in der Regel an einem Registerobjekt (FDO). Das Dossier ist nicht das Objekt. Dossiers sind klein. Ist ein Geschäft gross, wird es unterteilt: in Subdossiers, wenn die Ablage getrennt sein soll, in Geschäftsvorfälle, wenn eine gemeinsame Ablage besser ist.
