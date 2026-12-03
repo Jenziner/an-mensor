@@ -1,0 +1,25 @@
+# docs/actanova/spec/typen.yaml
+# IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (Prozessvorlage)
+dossiertypen:
+  - id: DT-001
+    typ: Zulassung                 # Kuerzel fuer die TransportID, nur Buchstaben und Ziffern
+    bezeichnung: {de: Zulassung}   # de Pflicht; en, fr, it optional
+    # prozessstart_erforderlich: true   # optional; Standard: wahr, wenn ein Prozess referenziert wird
+    geschaeftsarten:               # Zuordnungen
+      - {ref: GA-001, initialwert: true}
+    prozessvorlagen: []            # z. B. [{ref: PV-001, initialwert: true}]
+    quellen: [UC-003]              # UC, Entity oder Requirement
+    entscheid: ENT-001
+geschaeftsarten:
+  - id: GA-001
+    typ: Antrag
+    bezeichnung: {de: Antrag}
+    prozessvorlagen: []
+    quellen: [UC-003]
+    entscheid: ENT-001
+prozessvorlagen: []                # nur Referenzen auf bestehende Vorlagen, nicht transportiert
+# - id: PV-001
+#   ziel_id: 00000000-0000-0000-0000-000000000000   # ID oder System-TransportID der Vorlage
+#   bezeichnung: Name der Vorlage
+nicht_abgebildet: []
+# - {uc: UC-011, grund: Wird ausserhalb von ActaNova erledigt}
