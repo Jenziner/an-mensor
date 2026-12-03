@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0
+
+Gruppen und Prozesse (Durchstich 3).
+
+- Neue Typen in `typen.yaml`: `gruppen` (ID-Präfix `GR-`, GeKonf-spezifische Gruppen mit Bezeichnung und Kurzbezeichnung) und `prozesse` (ID-Präfix `PR-`, neue Prozesse samt Vorlage). Dossiertypen und Geschäftsarten verweisen mit `PR-` auf einen neuen Prozess oder weiterhin mit `PV-` auf eine bestehende Vorlage.
+- Prozessaufbau in der Spezifikation: Eingang, Verarbeitung, Ausgang mit den Knoten Standardaktivität, freie Aktivität, Benachrichtigung, Befehl `SetRecipient`, Parallelität mit Zweigen und Auswahl mit Optionen.
+- Empfänger-Entscheid als feste Reihenfolge der Fragen: Prozesseigentümer, federführende Organisationseinheit, GeKonf-Gruppe, Spezialfälle. Nach einem `SetRecipient` folgt immer der Prozesseigentümer ohne Gruppe.
+- Pro Aktivität wird entschieden, ob eine Standardaktivität (mit Arbeitsschrittliste und Menüaktionen) oder eine freie, leere Aktivität verwendet wird. Freie Aktivitäten und Platzhalter erhalten einen sprechenden Namen nach dem Schema «Objekt Verb».
+- Playbook: neue Abschnitte 4c (Gruppen) und 4d (Prozesse), Runde 5 erweitert, Namensregeln, Typische Fehler.
+- `ans_check.py` prüft Gruppen und Prozesse (Knotentypen, Empfänger, Befehl, Auswahl, Verweise).
+- Nicht enthalten: Fachdaten (folgen), weitere Befehle als `SetRecipient`, Benutzer und Verteiler als Empfänger.
+
 ## v2.1.0
 
 Ordnungsposition als Aktivierung der GeKonf (Durchstich 2).

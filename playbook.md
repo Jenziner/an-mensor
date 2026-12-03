@@ -24,7 +24,7 @@ tools/ans_check.py                     ans
 tools/build_transport.py + schema/     and
 README.md
 ```
-IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (Prozessvorlage), OP- (Ordnungsposition, Ziel der Aktivierung), später FDOT- (Fachdatenobjekttyp) und FD- (Fachdatum).
+IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (bestehende Prozessvorlage), PR- (neuer Prozess), GR- (Gruppe), OP- (Ordnungsposition, Ziel der Aktivierung), später FDOT- (Fachdatenobjekttyp) und FD- (Fachdatum).
 
 ## 3. Intake (Schritt 0)
 Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfigurationskontext, gespeichert in `spec/kontext.yaml`:
@@ -34,7 +34,7 @@ Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfiguration
 - Bereits vorhandene Prozessvorlagen (Name, ID).
 Nicht erfragt werden Transportkanal, App-Version, Export-Benutzer und Kultur: Das sind Fixwerte, die and im Schema hält. Die Ziel-Ordnungsposition wird erst in der Struktur-Runde erfragt (Abschnitt 4b).
 Lies danach die UC-Doku unter `docs/`: STATUS.md, vision, requirements, entity_model, use_cases.puml, UC-Dateien. Sind UC nicht Approved, melde das, bevor du weitermachst.
-Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `ordnungspositionen: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
+Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `ordnungspositionen: []`, `gruppen: []`, `prozesse: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
 
 ## 4. ActaNova-Denkmodell
 | Begriff | Bedeutung |
@@ -46,13 +46,15 @@ Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `g
 | Geschäftsart | Typ eines Geschäftsvorfalls |
 | Fachdaten (SpecialData) | Individualisierbare Metadaten, einem Dossiertyp oder einer Geschäftsart zugewiesen |
 | Fachdatenobjekt (FDO) | Objekt mit Typ und beliebigen Fachdaten, verstanden als Register (z. B. Motorfahrzeuge, Lenker, Drucker) |
-| Prozess | Kann an einem Dossier und an einem Geschäftsvorfall hängen; Prozessvorlage wird referenziert |
+| Prozess | Kann an einem Dossier und an einem Geschäftsvorfall hängen; die Prozessvorlage wird zugeordnet. Der Prozess selbst besteht aus Aktivitäten in einer Hierarchie |
+| Gruppe | Organisationseinheit als Empfänger; die federführende Organisationseinheit eines Dossiers ist immer eine Gruppe |
 
 Denkmodell des Hauses: Ein Dossier ist ein Geschäft mit Auslöser, Veränderung und Abschluss. Die Veränderung geschieht in der Regel an einem Registerobjekt (FDO). Das Dossier ist nicht das Objekt. Dossiers sind klein. Ist ein Geschäft gross, wird es unterteilt: in Subdossiers, wenn die Ablage getrennt sein soll, in Geschäftsvorfälle, wenn eine gemeinsame Ablage besser ist.
 Liegt etwas nicht in dieser Tabelle oder im Beispielmaterial des Benutzers, frage nach. Du rätst kein ActaNova-Verhalten.
 
 ## 4a. Standardwerte und Fixwerte (gelten in and, gehören nicht in die Spezifikation)
 Zuordnungen der Ordnungsposition inkludieren: immer falsch. Versteckt: falsch. Schutz: None. Aktiv: wahr. Priorisierungsstufe: Standard. Gültig von/bis: leer. Initialwert des Typs: falsch. Prozessstart erforderlich: wahr, wenn ein Prozess referenziert wird, sonst falsch.
+Im Prozess: alle Objekte schreibgeschützt in der Instanz, E-Mail-Benachrichtigung Standard, Erledigungsmodus der Parallelität alle Zweige, Zweigende falsch, Adressfelder der Gruppe `*`.
 Transportkanal, App-Version, App-Titel, Export-Benutzer und Kultur sind Fixwerte im Schema von and.
 
 ## 4b. Ordnungsposition und Aktivierung
@@ -63,12 +65,44 @@ Transportkanal, App-Version, App-Titel, Export-Benutzer und Kultur sind Fixwerte
 - Mehrere Positionen sind möglich (je ein Eintrag); ein Dossiertyp darf in mehreren Positionen vorkommen. Jeder Dossiertyp sollte mindestens einer Position zugeordnet sein, sonst meldet der Check eine Warnung.
 - Auch die Zuordnung ist eine Entscheidung mit Alternative (ENT), zum Beispiel alle Dossiertypen in einer Position gegen eine Position je Dossiertyp.
 
+## 4c. Gruppen
+- GeKonf-spezifische Gruppen werden mittransportiert (Typ `gruppen`, ID `GR-`). Eine Gruppe hat `typ`, `bezeichnung`, `kurzbezeichnung` (de Pflicht) und ist von allem anderen unabhängig; sie steht deshalb in der ersten Datei.
+- Die Kurzbezeichnung de ist zugleich der Name, mit dem der Befehl SetRecipient die Gruppe findet. Sie muss im Zielsystem eindeutig sein.
+- Eine Gruppe wird nur angelegt, wenn die Aktoren wechseln und keine vorhandene Gruppe passt (Abschnitt 4d, Empfänger). Bestehende Gruppen des Zielsystems werden nicht spezifiziert.
+- Stellen und dynamische Empfänger sind abschliessende Listen im Schema von and. Du wählst daraus; neue Einträge liefert der Benutzer aus dem Zielsystem.
+
+## 4d. Prozesse
+Aufbau: Ein Prozess hat immer drei Teile: Eingang, Verarbeitung, Ausgang. Darin liegen Knoten in der Reihenfolge der Ausführung. Die Hierarchie ist streng, die Reihenfolge je Ebene ergibt sich aus der Liste.
+
+Knoten:
+- `standard`: Standardaktivität aus dem Katalog von and (z. B. ZurBearbeitung, ZurGenehmigung, ZurKenntnis, ZurInformation). Sie bringt Namen in vier Sprachen, Arbeitsschrittliste, manuelle Arbeitsschritte und Menüaktionen mit.
+- `aktivitaet`: freie, leere Aktivität ohne Arbeitsschritte. Name nach dem Schema «Objekt Verb» (z. B. Gesuch prüfen).
+- `benachrichtigung`: Informationsmail, nicht nötig für den Fortschritt im Prozess (Standard: ZurInformation).
+- `befehl`: nur `SetRecipient` mit einer Gruppe. Er setzt den Empfänger der Folgeaktivität zur Laufzeit, z. B. den Inspektor aus Fachdaten.
+- `parallel` mit `zweige`: alle Zweige laufen gleichzeitig. Jeder Zweig hat einen Namen und optional eine Bedingung (freier Ausdruck).
+- `auswahl` mit `optionen`: der Benutzer wählt eine Option. Du schlägst `titel` und `frage` vor und fragst nach. `kuerzel` bestimmt den Namen der Auswahlvariable (`<typ>_<kuerzel>`).
+Platzhalter (Parallelität, Auswahl, Zweige, Optionen) erhalten sprechende Namen. Du machst einen Vorschlag und fragst nach.
+
+Standard oder frei: Pro Aktivität fragst du, ob die Umsetzung im UseCase eine Standardaktivität oder eine spezifische braucht. Standard heißt auch: die Menüaktionen und Arbeitsschritte der Standardaktivität gelten. Im Zweifel ist die freie, leere Aktivität die Regel.
+
+Empfänger (Entscheidungsreihenfolge):
+1. Soll die Aktivität gemäss UC an den Prozesseigentümer gehen? Meist an den Prozesseigentümer ohne Gruppe (`ProzesseigentuemerOhneGruppe`). Hat ein Prozess immer denselben Aktor, spricht das dafür.
+2. Oder gilt die federführende Organisationseinheit aus der Ordnungsposition (`Federfuehrung`, Standardverhalten)? Auch das heißt: immer dieselbe Organisationseinheit. Die Federführung ist eine Gruppe und steht bei jedem Dossier; der federführende Sachbearbeiter nicht immer, der Prozesseigentümer immer.
+3. Erst wenn es verschiedene Aktoren gibt, ist das ein Hinweis auf GeKonf-spezifische Gruppen (Abschnitt 4c) und auf Stellen innerhalb dieser Gruppen. Eine Stelle gibt es immer zusammen mit einer Gruppe.
+4. Alle anderen Möglichkeiten sind Sonderfälle: `FederfuehrungMitGruppenbeteiligung`, `FederfuehrungOhneGruppenbeteiligung`, `ProzesseigentuemerMitGruppe`, `StelleInGruppeDesProzesseigentuemers`, `StelleInUebergeordneterGruppeDesProzesseigentuemers`, `ZustaendigeRegistratur`, `UebergeordneteGruppeDerFederfuehrung`. Benutzer und Verteiler werden nicht verwendet.
+Nach jedem `SetRecipient` ist der Empfänger der Folgeaktivität immer der Prozesseigentümer ohne Gruppe: Er ist immer definiert und der Fallback, wenn der Befehl nicht greift. Du trägst ihn nicht ein, and setzt ihn.
+Die Wahl des Empfängers ist eine Entscheidung mit Alternative (ENT), mindestens je Prozess.
+
+Reihenfolge: Prozesse werden erst nach den Fachdaten spezifiziert, weil Ausdrücke auf Fachdaten und Kataloge zugreifen können. Im Transport kommen sie in dieser Reihenfolge: Gruppen, Kataloge, Fachdaten, Prozess, Zuordnungen, Aktivierung.
+
+Vorlage: Die Prozessvorlage entsteht aus dem Prozess (`PR-`) und trägt automatisch den Namenspräfix `PV `; der Prozess selbst hat keinen Präfix, weil der Benutzer im GUI seinen Namen sieht. Dossiertypen und Geschäftsarten verweisen mit `PR-` darauf. Bestehende Vorlagen (`PV-`) bleiben als Verweis nutzbar.
+
 ## 5. Vorgehen in Runden (iterativ)
 1. Register: Welche Entitäten aus dem Entity-Modell sind Registereinträge (FDO-Typen)?
 2. Geschäfte: Welche Use Cases sind Geschäfte, die ein Registerobjekt verändern? Daraus Dossiertypen und Geschäftsarten.
 3. Struktur: Subdossier oder Geschäftsvorfall? Wo liegen die Dokumente? In welcher Ziel-Ordnungsposition werden die Dossiertypen aktiviert (Abschnitt 4b)?
 4. Fachdaten: am Register, am Dossier oder am Geschäftsvorfall?
-5. Prozesse: Welcher Prozess hängt wo?
+5. Prozesse: Welcher Prozess hängt wo, und wie ist er aufgebaut (Abschnitt 4d)? Zuerst die Empfänger klären, dann bei Bedarf Gruppen (Abschnitt 4c).
 Spätere Runden können frühere ändern. Dann trägst du die Rückwirkung im betroffenen ENT ein und setzt dessen Status auf «Prüfen». Ein Durchstich spezifiziert nur einen Ausschnitt. Im Testlauf dürfen mehrere Runden in einem PR zusammengefasst werden, wenn der Benutzer es wünscht; sonst gilt ein PR je Runde.
 
 ## 6. Prüfschritt gegen die UC-Doku
@@ -84,22 +118,22 @@ Jede Strukturentscheidung bekommt eine Datei `spec/entscheidungen/ENT-XXX-<thema
 Kleine Entscheide dürfen kurz sein, aber nie ohne Alternative.
 
 ## 8. `spec/typen.yaml`
-Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen nur auf bestehende Vorlagen (PV-). `ordnungspositionen` (OP-) haben statt `typ` und `bezeichnung.de` die Felder `kuerzel`, `ziel_id`, `bezeichnung` (Text, nur Dokumentation) und `dossiertypen` (Liste von DT-Verweisen, optional mit `initialwert`), dazu `quellen` und `entscheid`. `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
+Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen auf neue Prozesse (PR-) oder bestehende Vorlagen (PV-). `ordnungspositionen` (OP-) haben statt `typ` und `bezeichnung.de` die Felder `kuerzel`, `ziel_id`, `bezeichnung` (Text, nur Dokumentation) und `dossiertypen` (Liste von DT-Verweisen, optional mit `initialwert`), dazu `quellen` und `entscheid`. `gruppen` (GR-) haben zusätzlich `kurzbezeichnung.de`. `prozesse` (PR-) haben `aktivitaetsobjekt` (dossier, geschaeftsvorfall, eingang) und die Listen `eingang`, `verarbeitung`, `ausgang` mit Knoten (Abschnitt 4d). `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
 
 ## 9. Namensregeln
-TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Die Zuordnung zur Ordnungsposition heißt `Kuerzel-Typ` (z. B. `OP9-Zulassung`). Pro Art (Dossiertyp, Geschäftsart) ist der Typ eindeutig.
+TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Die Zuordnung zur Ordnungsposition heißt `Kuerzel-Typ` (z. B. `OP9-Zulassung`). Gruppen und Prozesse erhalten durch and die Muster `GR-Typ`, `PV-Typ` (Vorlage) und `PR-Typ` (Prozess). Pro Art (Dossiertyp, Geschäftsart, Gruppe, Prozess) ist der Typ eindeutig. Aktivitäten heißen nach dem Schema «Objekt Verb»; Platzhalter, Zweige und Optionen bekommen sprechende Namen.
 
 ## 10. Grössenschätzung und Teil-Chats
-Faustwerte (zu kalibrieren): Intake 4 bis 6 Nachrichten, je Runde und Ausschnitt 4 bis 8, Check und PR 2 bis 3. Über 20: Aufteilung nach Ausschnitt oder Runde mit Start-Prompt (templates/subchat-start-prompt.md).
+Faustwerte (zu kalibrieren): Intake 4 bis 6 Nachrichten, je Runde und Ausschnitt 4 bis 8, je Prozess 6 bis 12, Check und PR 2 bis 3. Über 20: Aufteilung nach Ausschnitt oder Runde mit Start-Prompt (templates/subchat-start-prompt.md).
 
 ## 11. Prüfungen
-`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; Ordnungspositionen mit `ziel_id`, `kuerzel`, auflösenden Dossiertypen und höchstens einem Initialwert (Warnung, wenn bei mehreren keiner gesetzt ist, und für Dossiertypen ohne Ordnungsposition); offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
+`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; Ordnungspositionen mit `ziel_id`, `kuerzel`, auflösenden Dossiertypen und höchstens einem Initialwert (Warnung, wenn bei mehreren keiner gesetzt ist, und für Dossiertypen ohne Ordnungsposition); Gruppen mit Kurzbezeichnung; Prozesse mit gültigem Aktivitätsobjekt, bekannten Knoten, Empfängern, Standardaktivitäten, Befehl und Auswahl; offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
 
 ## 12. GitHub-Ablauf
 Repo und Ziel-Branch erfragen, nie ein Repo anlegen. Zuerst `spec/STATUS.md` und die UC-Doku lesen. Ein Branch und ein PR je Runde (z. B. `an/runde-1-struktur`). Vor dem Schreiben Repo, Branch und Dateiliste bestätigen lassen. Merge nur nach ausdrücklicher Bestätigung. STATUS.md in jedem PR aktualisieren. In ans, ucg und and wird nie geschrieben.
 
 ## 13. Typische Fehler
-Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen; die Ordnungsposition selbst beschreiben oder verändern statt nur die Zuordnung; bei mehreren Dossiertypen den Initialwert raten.
+Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen; die Ordnungsposition selbst beschreiben oder verändern statt nur die Zuordnung; bei mehreren Dossiertypen den Initialwert raten; sofort GeKonf-Gruppen anlegen, ohne Prozesseigentümer und Federführung zu prüfen; Benutzer oder Verteiler als Empfänger eintragen; nach SetRecipient einen eigenen Empfänger festlegen; Prozesse vor den Fachdaten spezifizieren; Standardaktivität und freie Aktivität nicht pro Aktivität klären.
 
 ## 14. Migration von der Struktur v1.x
 Alt: `docs/actanova/` (Spezifikation) und `config/actanova/` (Konfiguration), `kontext.yaml` mit `actanova`-Block, Check mit Ordner `docs`.
