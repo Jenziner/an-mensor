@@ -10,6 +10,14 @@ errors, warnings, infos = [], [], []
 ign = sp / 'ans-check-ignore.txt'
 ignore = [l.strip() for l in ign.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')] if ign.exists() else []
 
+DYN = {'Federfuehrung', 'FederfuehrungMitGruppenbeteiligung', 'FederfuehrungOhneGruppenbeteiligung', 'ProzesseigentuemerMitGruppe',
+       'ProzesseigentuemerOhneGruppe', 'StelleInGruppeDesProzesseigentuemers', 'StelleInUebergeordneterGruppeDesProzesseigentuemers',
+       'ZustaendigeRegistratur', 'UebergeordneteGruppeDerFederfuehrung'}
+STD = {'ZumAbschluss', 'ZumVisum', 'ZumVisumAusgang', 'ZurBearbeitung', 'ZurdigitalenSignatur', 'ZurGenehmigung', 'ZurGenehmigungAusgang',
+       'ZurInformation', 'ZurKenntnis', 'ZurPhysischenUnterschrift', 'ZurStellungnahmeDokumentBefundliste', 'ZurStellungnahme', 'ZurZuteilung'}
+OBJ = {'dossier', 'geschaeftsvorfall', 'eingang'}
+KINDS = ('standard', 'aktivitaet', 'benachrichtigung', 'befehl', 'parallel', 'auswahl')
+
 
 def report(level, msg):
     if any(i in msg for i in ignore):
@@ -36,16 +44,22 @@ for k in ('departement', 'amt', 'gekonf'):
 
 spec = load(sp / 'typen.yaml', required=False)
 dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [], spec.get('prozessvorlagen') or []
-ops = spec.get('ordnungspositionen') or []
+ops, grs, prs = spec.get('ordnungspositionen') or [], spec.get('gruppen') or [], spec.get('prozesse') or []
 ids = {}
-for it in dts + gas + pvs + ops:
+for it in dts + gas + pvs + ops + grs + prs:
     if it['id'] in ids:
         report('E', it['id'] + ': ID doppelt')
     ids[it['id']] = it
-for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-')):
+for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-')):
     for it in lst:
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
+seen = set()
+for it in dts + gas + grs + prs:
+    key = (it['id'][:2], it.get('typ'))
+    if key in seen:
+        report('E', it['id'] + ': typ ' + str(it.get('typ')) + ' doppelt')
+    seen.add(key)
 
 ucdir = root / 'docs' / 'use_cases'
 ucs = set(re.findall(r'(UC-\d+)', ' '.join(p.name for p in ucdir.glob('UC-*.md')))) if ucdir.exists() else set()
@@ -63,7 +77,7 @@ def check_entscheid(i, it):
 
 
 covered = set()
-for it in dts + gas:
+for it in dts + gas + grs + prs:
     i = it['id']
     if not SEG.match(str(it.get('typ', ''))):
         report('E', i + ': typ nur Buchstaben und Ziffern')
@@ -82,10 +96,86 @@ for it in dts + gas:
         if g['ref'] not in ids:
             report('E', i + ': Geschaeftsart ' + g['ref'] + ' unbekannt')
     for p in it.get('prozessvorlagen') or []:
-        if p['ref'] not in ids:
-            report('E', i + ': Prozessvorlage ' + p['ref'] + ' unbekannt')
+        if p['ref'] not in ids or not p['ref'][:3] in ('PV-', 'PR-'):
+            report('E', i + ': Prozessvorlage ' + p['ref'] + ' unbekannt (PV- oder PR- erwartet)')
     if it.get('prozessvorlagen') and it.get('prozessstart_erforderlich', True) is False:
         report('W', i + ': Prozess referenziert, aber Prozessstart nicht erforderlich')
+
+for g in grs:
+    if not (g.get('kurzbezeichnung') or {}).get('de'):
+        report('E', g['id'] + ': kurzbezeichnung.de fehlt')
+
+
+def check_recipient(p, e):
+    if not isinstance(e, dict) or not e:
+        report('E', p + ': empfaenger fehlt')
+        return
+    for k in e:
+        if k not in ('gruppe', 'stelle', 'dynamisch'):
+            report('E', p + ': empfaenger-Feld ' + k + ' nicht zulaessig (nur gruppe, stelle, dynamisch; Benutzer und Verteiler werden nicht verwendet)')
+    if 'gruppe' in e and (e['gruppe'] not in ids or not str(e['gruppe']).startswith('GR-')):
+        report('E', p + ': Gruppe ' + str(e['gruppe']) + ' unbekannt')
+    if 'dynamisch' in e and e['dynamisch'] not in DYN:
+        report('E', p + ': dynamischer Empfaenger ' + str(e['dynamisch']) + ' unbekannt')
+    if 'stelle' in e and 'gruppe' not in e and 'dynamisch' not in e:
+        report('E', p + ': Stelle immer mit Gruppe')
+    if not any(k in e for k in ('gruppe', 'dynamisch')):
+        report('E', p + ': empfaenger braucht gruppe oder dynamisch')
+
+
+def check_nodes(pid, lst, path):
+    after_cmd = False
+    for i, n in enumerate(lst or []):
+        p = pid + ' ' + path + '/' + str(i)
+        kinds = [k for k in KINDS if k in n]
+        if len(kinds) != 1:
+            report('E', p + ': genau ein Knotentyp erwartet, gefunden ' + str(kinds))
+            after_cmd = False
+            continue
+        k = kinds[0]
+        if k == 'standard' and n['standard'] not in STD:
+            report('E', p + ': Standardaktivitaet ' + str(n['standard']) + ' unbekannt')
+        if k in ('standard', 'aktivitaet', 'benachrichtigung'):
+            if after_cmd:
+                if n.get('empfaenger'):
+                    report('W', p + ': Empfaenger wird nach SetRecipient durch den Prozesseigentuemer ohne Gruppe ersetzt')
+            else:
+                check_recipient(p, n.get('empfaenger'))
+        elif k == 'befehl':
+            if n['befehl'] != 'SetRecipient':
+                report('E', p + ': nur der Befehl SetRecipient wird unterstuetzt')
+            if n.get('gruppe') not in ids or not str(n.get('gruppe')).startswith('GR-'):
+                report('E', p + ': Befehl braucht eine bekannte Gruppe (GR-)')
+        elif k == 'parallel':
+            zw = n.get('zweige') or []
+            if len(zw) < 2:
+                report('W', p + ': Parallelitaet mit weniger als zwei Zweigen')
+            for j, z in enumerate(zw):
+                if not z.get('name'):
+                    report('E', p + '/Z' + str(j) + ': name fehlt')
+                check_nodes(pid, z.get('knoten'), path + '/' + str(i) + '/Z' + str(j))
+        elif k == 'auswahl':
+            if not SEG.match(str(n.get('kuerzel', ''))):
+                report('E', p + ': auswahl braucht kuerzel (nur Buchstaben und Ziffern)')
+            op = n.get('optionen') or []
+            if len(op) < 2:
+                report('E', p + ': Auswahl braucht mindestens zwei Optionen')
+            for j, o in enumerate(op):
+                if not o.get('name'):
+                    report('E', p + '/O' + str(j) + ': name fehlt')
+                check_nodes(pid, o.get('knoten'), path + '/' + str(i) + '/O' + str(j))
+        if after_cmd is False and k == 'befehl' and i == len(lst) - 1:
+            report('W', p + ': SetRecipient ohne Folgeaktivitaet')
+        after_cmd = (k == 'befehl')
+
+
+for pr in prs:
+    if pr.get('aktivitaetsobjekt') not in OBJ:
+        report('E', pr['id'] + ': aktivitaetsobjekt muss dossier, geschaeftsvorfall oder eingang sein')
+    if not any(pr.get(k) for k in ('eingang', 'verarbeitung', 'ausgang')):
+        report('W', pr['id'] + ': Prozess ohne Knoten')
+    for part in ('eingang', 'verarbeitung', 'ausgang'):
+        check_nodes(pr['id'], pr.get(part), part)
 
 used = set()
 for op in ops:
@@ -141,7 +231,7 @@ if rf.exists():
     if n:
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
-print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(ents)) + ' Entscheide')
+print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, ' + str(len(ents)) + ' Entscheide')
 for tag, lst in (('FEHLER', errors), ('WARNUNG', warnings), ('AKZEPTIERT', infos)):
     for m in lst:
         print('[' + tag + '] ' + m)

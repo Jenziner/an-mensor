@@ -1,9 +1,11 @@
 # spec/typen.yaml - ab Runde 0 immer vorhanden, zunaechst mit leeren Listen.
-# IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (Prozessvorlage), OP- (Ordnungsposition)
+# IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (bestehende Prozessvorlage), OP- (Ordnungsposition), GR- (Gruppe), PR- (Prozess)
 dossiertypen: []
 geschaeftsarten: []
 prozessvorlagen: []                # nur Referenzen auf bestehende Vorlagen, nicht transportiert
 ordnungspositionen: []             # Ziel der Aktivierung; die Position selbst wird nicht veraendert
+gruppen: []                        # GeKonf-spezifische Gruppen, werden transportiert
+prozesse: []                       # neue Prozesse mit Vorlage, werden transportiert
 nicht_abgebildet: []
 
 # Beispiel fuer einen Eintrag:
@@ -14,7 +16,7 @@ nicht_abgebildet: []
 #     # prozessstart_erforderlich: true   # optional; Standard: wahr, wenn ein Prozess referenziert wird
 #     geschaeftsarten:               # 0 bis n Zuordnungen, auch leer moeglich
 #       - {ref: GA-001, initialwert: true}
-#     prozessvorlagen: []            # z. B. [{ref: PV-001, initialwert: true}]
+#     prozessvorlagen: []            # z. B. [{ref: PR-001, initialwert: true}] (neuer Prozess) oder [{ref: PV-001}] (bestehende Vorlage)
 #     quellen: [UC-003]              # UC, Entity oder Requirement
 #     entscheid: ENT-001
 # geschaeftsarten:
@@ -38,5 +40,38 @@ nicht_abgebildet: []
 #       - {ref: DT-002}
 #     quellen: [UC-003]
 #     entscheid: ENT-002
+# gruppen:
+#   - id: GR-001
+#     typ: Pruefung                  # Kuerzel fuer die TransportID (..._GR-Pruefung)
+#     bezeichnung: {de: Pruefstelle Schifffahrt}
+#     kurzbezeichnung: {de: PRUEF}   # de Pflicht; wird auch vom Befehl SetRecipient verwendet
+#     quellen: [UC-004]
+#     entscheid: ENT-005
+# prozesse:
+#   - id: PR-001
+#     typ: Zulassung                 # Kuerzel; Vorlage ..._PV-Zulassung, Prozess ..._PR-Zulassung
+#     bezeichnung: {de: Zulassung pruefen}      # Name des Prozesses, ohne Praefix
+#     aktivitaetsobjekt: dossier     # dossier, geschaeftsvorfall oder eingang
+#     eingang:                       # Knoten in der Reihenfolge der Ausfuehrung
+#       - {standard: ZurBearbeitung, empfaenger: {dynamisch: ProzesseigentuemerOhneGruppe}}
+#     verarbeitung:
+#       - {aktivitaet: Gesuch pruefen, empfaenger: {gruppe: GR-001}}          # freie Aktivitaet, Name nach Schema Objekt Verb
+#       - {standard: ZurGenehmigung, empfaenger: {stelle: Leiter, gruppe: GR-001}}
+#       - parallel: Stellungnahmen einholen
+#         zweige:
+#           - {name: Technik, bedingung: null, knoten: [{standard: ZurStellungnahme, empfaenger: {gruppe: GR-001}}]}
+#           - {name: Recht, knoten: [{standard: ZurStellungnahme, empfaenger: {dynamisch: Federfuehrung}}]}
+#     ausgang:
+#       - auswahl: Entscheid mitteilen
+#         kuerzel: Entscheid           # fuer den Namen der Auswahlvariable: <typ>_<kuerzel>
+#         titel: Wie soll der Entscheid mitgeteilt werden?
+#         optionen:
+#           - {name: Verfuegung, knoten: [{benachrichtigung: Gesuchsteller informieren, empfaenger: {gruppe: GR-001}}]}
+#           - name: Mit Rueckfrage
+#             knoten:
+#               - {befehl: SetRecipient, gruppe: GR-001, name: Empfaenger setzen}
+#               - {standard: ZurBearbeitung}          # Empfaenger entfaellt: Prozesseigentuemer ohne Gruppe
+#     quellen: [UC-003]
+#     entscheid: ENT-006
 # nicht_abgebildet:
 #   - {uc: UC-011, grund: Wird ausserhalb von ActaNova erledigt}
