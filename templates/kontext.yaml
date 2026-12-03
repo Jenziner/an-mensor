@@ -1,16 +1,11 @@
-# docs/actanova/kontext.yaml - Intake (Schritt 0)
+# spec/kontext.yaml - Intake (Schritt 0)
+# Fixwerte von and (Transportkanal, App-Version, Export-Benutzer, Kultur) stehen nicht hier.
 departement: EDI            # Departement-Kuerzel (nur Buchstaben und Ziffern)
 amt: BAHT                   # Amt-Kuerzel
 gekonf: SZ                  # GeKonf-Kuerzel
 gekonf_name: Name der Geschaeftskonfiguration
 ucg_repo: owner/name        # Repo der UC-Doku
-ucg_version: v1.0.0         # ucg-Version der UC-Doku
-ans_version: v1.0.0
+ucg_version: v1.0.0         # ucg-Version (Tag oder Commit) der UC-Doku
+ans_version: v2.0.0
 sprachen: [de]              # Sprachen der Bezeichnungen, de ist Pflicht
-actanova:
-  app_version: 'x.y.z (Release)'
-  app_title: 'ActaNova ...'
-  kanal_id: 00000000-0000-0000-0000-000000000000
-  export_user: 'Anzeigename des exportierenden Benutzers'
-  kultur: de-CH
 vorhandene_prozessvorlagen: []   # Liste mit Name und ID

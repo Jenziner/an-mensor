@@ -14,6 +14,17 @@ Teil der Kette: **ucg** (fachliche Use-Case-Doku) → **ans** (ActaNova-Spezifik
 | `tools/ans_check.py` | Deterministischer Check der Spezifikation (wird ins Projekt-Repo kopiert) |
 | `CHANGELOG.md` | Änderungen je Version |
 
+## Struktur des Projekt-Repos
+
+```
+.github/workflows/   Actions (ans-check, build-transport)
+docs/                UC-Doku (ucg)
+spec/                ActaNova-Spezifikation (ans)
+code/                Transportdateien und Import-Log (and)
+tools/               Skripte (ans_check.py, build_transport.py)
+README.md
+```
+
 ## Space einrichten
 
 1. Neuen Space anlegen und den GitHub-Connector aktivieren.
@@ -26,7 +37,15 @@ Fallback ohne Zugriff auf dieses Repo: `playbook.md` und den Ordner `templates/`
 
 Semantic Versioning (`vMAJOR.MINOR.PATCH`), Tag und GitHub Release je Version, Notizen aus `CHANGELOG.md`. `main` wird nur per Pull Request geändert. Der System-Prompt verweist auf einen Tag.
 
+## Roadmap
+
+- v2.1.0: Ordnungsposition und Aufbewahrung.
+- v2.2.0: Fachdaten (Registerkarten, Kataloge, Eigenschaften, Fachdatenobjekttypen, Zuordnungen).
+- v2.3.0: Prozess in einer Minimalvariante (Teilprozesse Eingang, Verarbeitung, Ausgang).
+- Offen: Stammdatenverknüpfung im Dossier, Komponentenkonfiguration.
+
+Jede Erweiterung wird aus einem echten Beispielexport abgeleitet und mit einem Import getestet.
+
 ## Offen
 
 - Lizenz festlegen.
-- Spezifikationsformate für Fachdaten, Fachdatenobjekte (Register) und Prozesse folgen in späteren Durchstüchen.

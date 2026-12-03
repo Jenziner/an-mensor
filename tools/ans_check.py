@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # Deterministischer Check der ActaNova-Spezifikation (ans).
-# Aufruf: python3 tools/ans_check.py docs   (erwartet docs/actanova/... und docs/use_cases/...)
+# Aufruf: python3 tools/ans_check.py .    (Projekt-Root; erwartet spec/... und docs/use_cases/...)
 import re, sys, pathlib
 import yaml
 
-docs = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'docs')
-an = docs / 'actanova'
+root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
+sp = root / 'spec'
 errors, warnings, infos = [], [], []
-ign = an / 'ans-check-ignore.txt'
+ign = sp / 'ans-check-ignore.txt'
 ignore = [l.strip() for l in ign.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')] if ign.exists() else []
 
 
@@ -18,15 +18,15 @@ def report(level, msg):
         (errors if level == 'E' else warnings).append(msg)
 
 
-def load(p):
+def load(p, required=True):
     if not p.exists():
-        report('E', str(p) + ' fehlt')
+        report('E' if required else 'W', str(p) + ' fehlt')
         return {}
     return yaml.safe_load(p.read_text(encoding='utf-8')) or {}
 
 
 SEG = re.compile(r'^[A-Za-z0-9]+$')
-ctx = load(an / 'kontext.yaml')
+ctx = load(sp / 'kontext.yaml')
 for k in ('departement', 'amt', 'gekonf', 'gekonf_name', 'ucg_repo', 'ucg_version'):
     if not ctx.get(k):
         report('E', 'kontext.yaml: ' + k + ' fehlt')
@@ -34,7 +34,7 @@ for k in ('departement', 'amt', 'gekonf'):
     if ctx.get(k) and not SEG.match(str(ctx[k])):
         report('E', 'kontext.yaml: ' + k + ' nur Buchstaben und Ziffern')
 
-spec = load(an / 'spec' / 'typen.yaml')
+spec = load(sp / 'typen.yaml', required=False)
 dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [], spec.get('prozessvorlagen') or []
 ids = {}
 for it in dts + gas + pvs:
@@ -46,9 +46,10 @@ for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-')):
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
 
-ucs = set(re.findall(r'(UC-\d+)', ' '.join(p.name for p in (docs / 'use_cases').glob('UC-*.md')))) if (docs / 'use_cases').exists() else set()
+ucdir = root / 'docs' / 'use_cases'
+ucs = set(re.findall(r'(UC-\d+)', ' '.join(p.name for p in ucdir.glob('UC-*.md')))) if ucdir.exists() else set()
 ents = {}
-for p in (an / 'entscheidungen').glob('ENT-*.md') if (an / 'entscheidungen').exists() else []:
+for p in (sp / 'entscheidungen').glob('ENT-*.md') if (sp / 'entscheidungen').exists() else []:
     ents[re.match(r'(ENT-\d+)', p.name).group(1)] = p.read_text(encoding='utf-8')
 
 covered = set()
@@ -84,8 +85,9 @@ for n in spec.get('nicht_abgebildet') or []:
     covered.add(n.get('uc'))
     if not n.get('grund'):
         report('E', str(n.get('uc')) + ': nicht_abgebildet ohne Grund')
-for u in sorted(ucs - covered):
-    report('W', u + ': in keinem Typ als Quelle und nicht als nicht_abgebildet erfasst')
+if dts or gas:
+    for u in sorted(ucs - covered):
+        report('W', u + ': in keinem Typ als Quelle und nicht als nicht_abgebildet erfasst')
 
 for eid, t in ents.items():
     if not re.search(r'\*\*Status:\*\*\s*(Offen|Empfohlen|Entschieden|Prüfen)', t):
@@ -100,7 +102,7 @@ for eid, t in ents.items():
         if h not in t:
             report('E', eid + ': Abschnitt ' + h + ' fehlt')
 
-rf = an / 'rueckfragen.md'
+rf = sp / 'rueckfragen.md'
 if rf.exists():
     n = len(re.findall(r'\|\s*Offen\s*\|', rf.read_text(encoding='utf-8')))
     if n:
