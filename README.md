@@ -39,10 +39,10 @@ Semantic Versioning (`vMAJOR.MINOR.PATCH`), Tag und GitHub Release je Version, N
 
 ## Roadmap
 
-- v2.1.0: Ordnungsposition und Aufbewahrung.
+- v2.1.0: Ordnungsposition als Aktivierung der GeKonf (Dossiertypzuordnung).
 - v2.2.0: Fachdaten (Registerkarten, Kataloge, Eigenschaften, Fachdatenobjekttypen, Zuordnungen).
 - v2.3.0: Prozess in einer Minimalvariante (Teilprozesse Eingang, Verarbeitung, Ausgang).
-- Offen: Stammdatenverknüpfung im Dossier, Komponentenkonfiguration.
+- Offen: Aufbewahrung, Eingänge (Eingangstypzuordnung), Stammdatenverknüpfung im Dossier, Komponentenkonfiguration.
 
 Jede Erweiterung wird aus einem echten Beispielexport abgeleitet und mit einem Import getestet.
 

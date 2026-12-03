@@ -36,12 +36,13 @@ for k in ('departement', 'amt', 'gekonf'):
 
 spec = load(sp / 'typen.yaml', required=False)
 dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [], spec.get('prozessvorlagen') or []
+ops = spec.get('ordnungspositionen') or []
 ids = {}
-for it in dts + gas + pvs:
+for it in dts + gas + pvs + ops:
     if it['id'] in ids:
         report('E', it['id'] + ': ID doppelt')
     ids[it['id']] = it
-for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-')):
+for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-')):
     for it in lst:
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
@@ -51,6 +52,15 @@ ucs = set(re.findall(r'(UC-\d+)', ' '.join(p.name for p in ucdir.glob('UC-*.md')
 ents = {}
 for p in (sp / 'entscheidungen').glob('ENT-*.md') if (sp / 'entscheidungen').exists() else []:
     ents[re.match(r'(ENT-\d+)', p.name).group(1)] = p.read_text(encoding='utf-8')
+
+
+def check_entscheid(i, it):
+    e = it.get('entscheid')
+    if not e or e not in ents:
+        report('E', i + ': entscheid fehlt oder ENT-Datei nicht vorhanden (' + str(e) + ')')
+    elif not re.search(r'\*\*Status:\*\*\s*Entschieden', ents[e]):
+        report('W', i + ': ' + e + ' ist noch nicht entschieden')
+
 
 covered = set()
 for it in dts + gas:
@@ -67,11 +77,7 @@ for it in dts + gas:
             covered.add(x)
             if ucs and x not in ucs:
                 report('E', i + ': ' + x + ' existiert nicht in docs/use_cases')
-    e = it.get('entscheid')
-    if not e or e not in ents:
-        report('E', i + ': entscheid fehlt oder ENT-Datei nicht vorhanden (' + str(e) + ')')
-    elif not re.search(r'\*\*Status:\*\*\s*Entschieden', ents[e]):
-        report('W', i + ': ' + e + ' ist noch nicht entschieden')
+    check_entscheid(i, it)
     for g in it.get('geschaeftsarten') or []:
         if g['ref'] not in ids:
             report('E', i + ': Geschaeftsart ' + g['ref'] + ' unbekannt')
@@ -80,6 +86,33 @@ for it in dts + gas:
             report('E', i + ': Prozessvorlage ' + p['ref'] + ' unbekannt')
     if it.get('prozessvorlagen') and it.get('prozessstart_erforderlich', True) is False:
         report('W', i + ': Prozess referenziert, aber Prozessstart nicht erforderlich')
+
+used = set()
+for op in ops:
+    i = op['id']
+    if not SEG.match(str(op.get('kuerzel', ''))):
+        report('E', i + ': kuerzel nur Buchstaben und Ziffern')
+    if not op.get('ziel_id'):
+        report('E', i + ': ziel_id (TransportID der bestehenden Ordnungsposition) fehlt')
+    if not op.get('quellen'):
+        report('E', i + ': quellen fehlt')
+    check_entscheid(i, op)
+    lst = op.get('dossiertypen') or []
+    if not lst:
+        report('E', i + ': keine Dossiertypen zugeordnet')
+    for d in lst:
+        if d['ref'] not in ids or not d['ref'].startswith('DT-'):
+            report('E', i + ': Dossiertyp ' + d['ref'] + ' unbekannt')
+        used.add(d['ref'])
+    n_init = sum(1 for d in lst if d.get('initialwert'))
+    if n_init > 1:
+        report('E', i + ': mehr als ein Initialwert')
+    if len(lst) > 1 and n_init == 0:
+        report('W', i + ': mehrere Dossiertypen, aber kein Initialwert festgelegt (beim Benutzer nachfragen)')
+if ops:
+    for it in dts:
+        if it['id'] not in used:
+            report('W', it['id'] + ': keiner Ordnungsposition zugeordnet (GeKonf nicht benutzbar)')
 
 for n in spec.get('nicht_abgebildet') or []:
     covered.add(n.get('uc'))
@@ -108,7 +141,7 @@ if rf.exists():
     if n:
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
-print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ents)) + ' Entscheide')
+print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(ents)) + ' Entscheide')
 for tag, lst in (('FEHLER', errors), ('WARNUNG', warnings), ('AKZEPTIERT', infos)):
     for m in lst:
         print('[' + tag + '] ' + m)

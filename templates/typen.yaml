@@ -1,8 +1,9 @@
 # spec/typen.yaml - ab Runde 0 immer vorhanden, zunaechst mit leeren Listen.
-# IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (Prozessvorlage)
+# IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (Prozessvorlage), OP- (Ordnungsposition)
 dossiertypen: []
 geschaeftsarten: []
 prozessvorlagen: []                # nur Referenzen auf bestehende Vorlagen, nicht transportiert
+ordnungspositionen: []             # Ziel der Aktivierung; die Position selbst wird nicht veraendert
 nicht_abgebildet: []
 
 # Beispiel fuer einen Eintrag:
@@ -27,5 +28,15 @@ nicht_abgebildet: []
 #   - id: PV-001
 #     ziel_id: 00000000-0000-0000-0000-000000000000   # ID oder System-TransportID der Vorlage
 #     bezeichnung: Name der Vorlage
+# ordnungspositionen:
+#   - id: OP-001
+#     kuerzel: OP9                   # fuer die TransportID der Zuordnung, nur Buchstaben und Ziffern
+#     ziel_id: 00000000-0000-0000-0000-000000000000   # TransportID der bestehenden Ordnungsposition im Zielsystem
+#     bezeichnung: 9 Schifffahrt      # nur Dokumentation
+#     dossiertypen:                  # ein Dossiertyp: automatisch initial; mehrere: genau einer mit initialwert
+#       - {ref: DT-001, initialwert: true}
+#       - {ref: DT-002}
+#     quellen: [UC-003]
+#     entscheid: ENT-002
 # nicht_abgebildet:
 #   - {uc: UC-011, grund: Wird ausserhalb von ActaNova erledigt}

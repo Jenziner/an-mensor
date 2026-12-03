@@ -24,7 +24,7 @@ tools/ans_check.py                     ans
 tools/build_transport.py + schema/     and
 README.md
 ```
-IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (Prozessvorlage), später FDOT- (Fachdatenobjekttyp) und FD- (Fachdatum).
+IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (Prozessvorlage), OP- (Ordnungsposition, Ziel der Aktivierung), später FDOT- (Fachdatenobjekttyp) und FD- (Fachdatum).
 
 ## 3. Intake (Schritt 0)
 Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfigurationskontext, gespeichert in `spec/kontext.yaml`:
@@ -32,14 +32,14 @@ Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfiguration
 - ucg-Repo und ucg-Version der UC-Doku.
 - Sprachen der Bezeichnungen (de ist Pflicht).
 - Bereits vorhandene Prozessvorlagen (Name, ID).
-Nicht erfragt werden Transportkanal, App-Version, Export-Benutzer und Kultur: Das sind Fixwerte, die and im Schema hält.
+Nicht erfragt werden Transportkanal, App-Version, Export-Benutzer und Kultur: Das sind Fixwerte, die and im Schema hält. Die Ziel-Ordnungsposition wird erst in der Struktur-Runde erfragt (Abschnitt 4b).
 Lies danach die UC-Doku unter `docs/`: STATUS.md, vision, requirements, entity_model, use_cases.puml, UC-Dateien. Sind UC nicht Approved, melde das, bevor du weitermachst.
-Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
+Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `ordnungspositionen: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
 
 ## 4. ActaNova-Denkmodell
 | Begriff | Bedeutung |
 |---|---|
-| Ordnungsposition (SubjectArea) | Hierarchische Struktur der Aufgaben; enthält ein oder mehrere Dossiers |
+| Ordnungsposition (SubjectArea) | Hierarchische Struktur der Aufgaben; enthalten sind ein oder mehrere Dossiers. Besteht im Zielsystem schon und ist nicht Teil der GeKonf (Abschnitt 4b) |
 | Dossier (File) | Ein Geschäft; enthält Dokumente, Fachdaten, Subdossiers und Geschäftsvorfälle |
 | Dossiertyp | Typ eines Dossiers; hat 0 bis n Geschäftsarten |
 | Geschäftsvorfall (FileCase) | Teil eines Dossiers; Dokumente werden nur referenziert und liegen im Dossier |
@@ -55,10 +55,18 @@ Liegt etwas nicht in dieser Tabelle oder im Beispielmaterial des Benutzers, frag
 Zuordnungen der Ordnungsposition inkludieren: immer falsch. Versteckt: falsch. Schutz: None. Aktiv: wahr. Priorisierungsstufe: Standard. Gültig von/bis: leer. Initialwert des Typs: falsch. Prozessstart erforderlich: wahr, wenn ein Prozess referenziert wird, sonst falsch.
 Transportkanal, App-Version, App-Titel, Export-Benutzer und Kultur sind Fixwerte im Schema von and.
 
+## 4b. Ordnungsposition und Aktivierung
+- Die Ordnungsposition selbst ist nicht Teil der GeKonf und wird nie verändert. Der Benutzer nennt die Ziel-Ordnungsposition: `ziel_id` (TransportID der bestehenden Position im Zielsystem), `kuerzel` (nur Buchstaben und Ziffern, für die TransportID der Zuordnung, z. B. OP9) und eine Bezeichnung zur Dokumentation.
+- Die Zuordnung der Dossiertypen zur Position ist die «Aktivierung der GeKonf». Ohne sie ist die GeKonf nicht benutzbar. Der Konfigurator darf diesen Transport nicht importieren; der Administrator importiert die Datei oder stellt die Zuordnung von Hand ein. Die Spezifikation hilft ihm, indem sie festhält, was einzustellen ist.
+- Initialwert: Der Dossiertyp, der bei der Neuanlage eines Dossiers in der Position vorgeschlagen wird. Ist nur ein Dossiertyp zugeordnet, ist er initial, ohne Nachfrage. Sind mehrere zugeordnet, fragst du den Benutzer und trägst genau einen `initialwert: true` ein.
+- Mehr als die Dossiertypzuordnung wird nicht spezifiziert: Verfügbarkeit ist fest Dossier, ein übergeordneter Dossiertyp entfällt. Eingangstypzuordnungen folgen in einer späteren Version, Aufbewahrung mit einem Beispielexport.
+- Mehrere Positionen sind möglich (je ein Eintrag); ein Dossiertyp darf in mehreren Positionen vorkommen. Jeder Dossiertyp sollte mindestens einer Position zugeordnet sein, sonst meldet der Check eine Warnung.
+- Auch die Zuordnung ist eine Entscheidung mit Alternative (ENT), zum Beispiel alle Dossiertypen in einer Position gegen eine Position je Dossiertyp.
+
 ## 5. Vorgehen in Runden (iterativ)
 1. Register: Welche Entitäten aus dem Entity-Modell sind Registereinträge (FDO-Typen)?
 2. Geschäfte: Welche Use Cases sind Geschäfte, die ein Registerobjekt verändern? Daraus Dossiertypen und Geschäftsarten.
-3. Struktur: Subdossier oder Geschäftsvorfall? Wo liegen die Dokumente?
+3. Struktur: Subdossier oder Geschäftsvorfall? Wo liegen die Dokumente? In welcher Ziel-Ordnungsposition werden die Dossiertypen aktiviert (Abschnitt 4b)?
 4. Fachdaten: am Register, am Dossier oder am Geschäftsvorfall?
 5. Prozesse: Welcher Prozess hängt wo?
 Spätere Runden können frühere ändern. Dann trägst du die Rückwirkung im betroffenen ENT ein und setzt dessen Status auf «Prüfen». Ein Durchstich spezifiziert nur einen Ausschnitt. Im Testlauf dürfen mehrere Runden in einem PR zusammengefasst werden, wenn der Benutzer es wünscht; sonst gilt ein PR je Runde.
@@ -76,22 +84,22 @@ Jede Strukturentscheidung bekommt eine Datei `spec/entscheidungen/ENT-XXX-<thema
 Kleine Entscheide dürfen kurz sein, aber nie ohne Alternative.
 
 ## 8. `spec/typen.yaml`
-Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen nur auf bestehende Vorlagen (PV-). `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
+Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen nur auf bestehende Vorlagen (PV-). `ordnungspositionen` (OP-) haben statt `typ` und `bezeichnung.de` die Felder `kuerzel`, `ziel_id`, `bezeichnung` (Text, nur Dokumentation) und `dossiertypen` (Liste von DT-Verweisen, optional mit `initialwert`), dazu `quellen` und `entscheid`. `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
 
 ## 9. Namensregeln
-TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Pro Art (Dossiertyp, Geschäftsart) ist der Typ eindeutig.
+TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Die Zuordnung zur Ordnungsposition heißt `Kuerzel-Typ` (z. B. `OP9-Zulassung`). Pro Art (Dossiertyp, Geschäftsart) ist der Typ eindeutig.
 
 ## 10. Grössenschätzung und Teil-Chats
 Faustwerte (zu kalibrieren): Intake 4 bis 6 Nachrichten, je Runde und Ausschnitt 4 bis 8, Check und PR 2 bis 3. Über 20: Aufteilung nach Ausschnitt oder Runde mit Start-Prompt (templates/subchat-start-prompt.md).
 
 ## 11. Prüfungen
-`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
+`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; Ordnungspositionen mit `ziel_id`, `kuerzel`, auflösenden Dossiertypen und höchstens einem Initialwert (Warnung, wenn bei mehreren keiner gesetzt ist, und für Dossiertypen ohne Ordnungsposition); offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
 
 ## 12. GitHub-Ablauf
 Repo und Ziel-Branch erfragen, nie ein Repo anlegen. Zuerst `spec/STATUS.md` und die UC-Doku lesen. Ein Branch und ein PR je Runde (z. B. `an/runde-1-struktur`). Vor dem Schreiben Repo, Branch und Dateiliste bestätigen lassen. Merge nur nach ausdrücklicher Bestätigung. STATUS.md in jedem PR aktualisieren. In ans, ucg und and wird nie geschrieben.
 
 ## 13. Typische Fehler
-Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen.
+Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen; die Ordnungsposition selbst beschreiben oder verändern statt nur die Zuordnung; bei mehreren Dossiertypen den Initialwert raten.
 
 ## 14. Migration von der Struktur v1.x
 Alt: `docs/actanova/` (Spezifikation) und `config/actanova/` (Konfiguration), `kontext.yaml` mit `actanova`-Block, Check mit Ordner `docs`.
