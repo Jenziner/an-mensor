@@ -1,6 +1,6 @@
 # spec/typen.yaml - ab Runde 0 immer vorhanden, zunaechst mit leeren Listen.
 # IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (bestehende Prozessvorlage), OP- (Ordnungsposition), GR- (Gruppe), PR- (Prozess),
-#      RK- (Registerkarte), FK- (Fachdaten-Katalog), FD- (Fachdatum)
+#      RK- (Registerkarte), FK- (Fachdaten-Katalog), FD- (Fachdatum), FDOT- (Fachdatenobjekttyp), AK- (Aggregatsklasse), VA- (Verknuepfungsart)
 dossiertypen: []
 geschaeftsarten: []
 prozessvorlagen: []                # nur Referenzen auf bestehende Vorlagen, nicht transportiert
@@ -9,7 +9,10 @@ gruppen: []                        # GeKonf-spezifische Gruppen, werden transpor
 prozesse: []                       # neue Prozesse mit Vorlage, werden transportiert
 registerkarten: []                 # GeKonf-eigene Fachdaten-Registerkarten
 fachdatenkataloge: []              # Listen (mit Katalogwerten) fuer Fachdaten vom Typ Katalog
-fachdaten: []                      # Fachdaten mit Zuordnung zu Dossiertyp oder Geschaeftsart
+fachdatenobjekttypen: []           # Typen von Stammdatenobjekten (Register), nie die einzelnen Objekte
+aggregatsklassen: []               # Klassen fuer Listen (Aggregate) mit eigenen Fachdaten
+verknuepfungsarten: []             # Rollen der Stammdatenverknuepfung zwischen Dossier/Geschaeftsvorfall und Fachdatenobjekt
+fachdaten: []                      # Fachdaten mit Zuordnung zu Dossiertyp, Geschaeftsart, Fachdatenobjekttyp oder Aggregatsklasse
 nicht_abgebildet: []
 
 # Beispiel fuer einen Eintrag:
@@ -93,21 +96,55 @@ nicht_abgebildet: []
 #       - {typ: Erledigt, name: {de: Erledigt}}
 #     quellen: [UC-003]
 #     entscheid: ENT-008
+# fachdatenobjekttypen:              # Stammdaten-Typ; Registerkarten sind moeglich
+#   - id: FDOT-001
+#     typ: Schiff
+#     bezeichnung: {de: BRASSON-Schiff}   # Katalog ist fuer alle GeKonf gemeinsam: GeKonf-Kuerzel als Praefix empfohlen
+#     # empfaenger: true             # nur auf ausdrueckliche Angabe; dann empfaenger_grund angeben (externer Empfaenger, z. B. Mailversand)
+#     quellen: [UC-003]
+#     entscheid: ENT-009
+# aggregatsklassen:                  # Liste von Eintraegen mit eigenen Fachdaten; keine Registerkarten
+#   - id: AK-001
+#     typ: Inspektionsbereich
+#     bezeichnung: {de: BRASSON Inspektionsbereich}
+#     quellen: [UC-003]
+#     entscheid: ENT-010
+# verknuepfungsarten:                # Rollen, immer als Paar mit unterschiedlichen Namen je Richtung, sonst ein Eintrag
+#   - id: VA-001
+#     typ: Inspektionsobjekt
+#     bezeichnung: {de: Inspektionsobjekt}
+#     quelle: dossier                # dossier, geschaeftsvorfall oder fachdatenobjekt
+#     ziel: fachdatenobjekt
+#     gegenueber: VA-002             # Rueckrichtung, verweist zurueck, Quelle und Ziel vertauscht
+#     # gegenrichtung: true          # Standard wahr
+#     quellen: [UC-003]
+#     entscheid: ENT-011
+#   - id: VA-002
+#     typ: DurchfuehrendeInspektion
+#     bezeichnung: {de: Durchfuehrende Inspektion}
+#     quelle: fachdatenobjekt
+#     ziel: dossier
+#     gegenueber: VA-001
+#     quellen: [UC-003]
+#     entscheid: ENT-011
 # fachdaten:
 #   - id: FD-001
 #     typ: Nummer                    # Bezeichner wird Departement_Amt_GeKonf_Nummer
 #     bezeichnung: {de: Zulassungsnummer}
-#     datentyp: text                 # text, url, uhrzeit, janein, ganzzahl, festkomma, fliesskomma, datum, datumzeit, berechnet, katalog, objektzeiger
-#     registerkarte: RK-001          # wird Standardregisterkarte des Fachdatums
-#     # typspezifisch: zeilen, maxlaenge, initialwert, negativ, tausendertrenner, nachkommastellen, jetzt_initial,
-#     #   berechnet: objekttyp (dossier|geschaeftsvorfall|eingang), ergebnistyp, ausdruck, mehrwertig, nullable
-#     #   katalog: katalog (FK-), initialwert (Katalogwert-typ); objektzeiger: zeigertyp (benutzer|gruppe|...)
+#     datentyp: text                 # text, url, uhrzeit, janein, ganzzahl, festkomma, fliesskomma, datum, datumzeit, berechnet, katalog, objektzeiger, aggregat
+#     registerkarte: RK-001          # wird Standardregisterkarte; bei Fachdaten nur an Aggregatsklassen entfaellt sie
+#     # typspezifisch: zeilen, maxlaenge, initialwert, negativ, tausendertrennzeichen, nachkommastellen, jetzt_initial,
+#     #   berechnet: objekttyp (dossier|geschaeftsvorfall|eingang|fachdatenobjekt|aggregat), ergebnistyp, ausdruck, mehrwertig, nullable
+#     #   katalog: katalog (FK-), initialwert (Katalogwert-typ)
+#     #   objektzeiger: zeigertyp (benutzer|gruppe|dokument|fachdatenobjekt), bei fachdatenobjekt: fdo_typ (FDOT-), verknuepfung (VA-), entwicklungsbedarf (Text)
+#     #   aggregat: aggregatsklasse (AK-), liste (Standard wahr)
 #     # allgemein: beschreibung, erforderlich (zurueckhaltend), aktualisierung_ausloesen, liste
 #     # aktivierung: {objekttyp: dossier, modus: Editable, ausdruck: "hostObject.#SZL_Status != null"}
-#     verwendung:                    # Reihenfolge ergibt den Index je Zuordnungsobjekt
+#     verwendung:                    # Reihenfolge ergibt den Index je Zuordnungsobjekt (DT-, GA-, FDOT-, AK-)
 #       - {ref: DT-001}
 #       - {ref: GA-001, schreibgeschuetzt: true}
+#       - {ref: FDOT-001}
 #     quellen: [UC-003]
-#     entscheid: ENT-009
+#     entscheid: ENT-012
 # nicht_abgebildet:
 #   - {uc: UC-011, grund: Wird ausserhalb von ActaNova erledigt}
