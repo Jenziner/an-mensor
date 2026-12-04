@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.4.0
+
+Stammdaten: Fachdatenobjekttyp, Aggregatsklasse und Verknüpfungsart (Durchstich 5).
+
+- Neue Typen in `typen.yaml`: `fachdatenobjekttypen` (FDOT-), `aggregatsklassen` (AK-) und `verknuepfungsarten` (VA-). Fachdatum kennt den neuen Datentyp `aggregat`; die Verwendung kann auch auf FDOT- und AK- verweisen.
+- Playbook: neuer Abschnitt 4f (Fachdatenobjekte, Aggregate, Stammdatenverknüpfung). Klar getrennt sind Typ und Instanz (Instanzen werden nie spezifiziert), Fachdatenobjekt (Stammdaten, Register) und Dossier (Geschäft), Objektzeiger (präzise Auswahl, zeigt nur in eine Richtung) und Stammdatenverknüpfung (sichtbar von beiden Seiten).
+- Verknüpfungsarten sind generische Rollen, nicht je Fachdatenobjekttyp. Namensschema: Rolle des Ziels aus Sicht der Quelle; die Rückrichtung ist ein zweiter Eintrag als Paar. Die genaue Verwendung steuert der Objektzeiger.
+- Objektzeiger und Stammdatenverknüpfung lassen sich nicht konfigurativ koppeln. Die Spezifikation hält dies als `entwicklungsbedarf` (dynamisches Modul) fest. Eine Validierungsregel, die prüft, ob die Verknüpfung existiert, ist als Absicherung vorgesehen (Umsetzung folgt mit den Validierungsregeln).
+- Fachdatenobjekttypen sind nur auf ausdrückliche Angabe als Empfänger verwendbar (externer Empfänger, zum Beispiel für den Mailversand), sonst nicht. Aggregatsklassen haben keine Registerkarten, Fachdatenobjekttypen schon. Pflicht bei Aggregaten nur, wenn ein Prozess die Liste auswertet.
+- `ans_check.py` prüft die neuen Typen, die Paar-Regel der Verknüpfungsart, die Verwendung an FDOT- und AK-, den Aggregat-Datentyp und den Objektzeiger auf Fachdatenobjekte. Berechnet und Aktivierungsbedingung kennen auch die Objekttypen fachdatenobjekt und aggregat.
+- Nicht enthalten: Fachdatenobjekte selbst (Instanzen), Eingang, Ausgang und Dokument als Quelle der Verknüpfungsart, Validierungsregeln, Dokumentfelder.
+
 ## v2.3.0
 
 Fachdaten (Durchstich 4).

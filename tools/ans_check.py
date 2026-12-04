@@ -16,10 +16,12 @@ DYN = {'Federfuehrung', 'FederfuehrungMitGruppenbeteiligung', 'FederfuehrungOhne
 STD = {'ZumAbschluss', 'ZumVisum', 'ZumVisumAusgang', 'ZurBearbeitung', 'ZurdigitalenSignatur', 'ZurGenehmigung', 'ZurGenehmigungAusgang',
        'ZurInformation', 'ZurKenntnis', 'ZurPhysischenUnterschrift', 'ZurStellungnahmeDokumentBefundliste', 'ZurStellungnahme', 'ZurZuteilung'}
 OBJ = {'dossier', 'geschaeftsvorfall', 'eingang'}
+FDOBJ = OBJ | {'fachdatenobjekt', 'aggregat'}
 KINDS = ('standard', 'aktivitaet', 'benachrichtigung', 'befehl', 'parallel', 'auswahl')
-DATENTYPEN = {'text', 'url', 'uhrzeit', 'janein', 'ganzzahl', 'festkomma', 'fliesskomma', 'datum', 'datumzeit', 'berechnet', 'katalog', 'objektzeiger'}
+DATENTYPEN = {'text', 'url', 'uhrzeit', 'janein', 'ganzzahl', 'festkomma', 'fliesskomma', 'datum', 'datumzeit', 'berechnet', 'katalog', 'objektzeiger', 'aggregat'}
 ERGEBNISTYPEN = {'text', 'ganzzahl', 'janein', 'festkomma', 'fliesskomma', 'datum', 'datumzeit', 'uhrzeit'}
 ZEIGERTYPEN = {'benutzer', 'gruppe', 'dokument', 'fachdatenobjekt'}
+VA_OBJ = {'dossier', 'geschaeftsvorfall', 'fachdatenobjekt'}
 
 
 def report(level, msg):
@@ -49,18 +51,20 @@ spec = load(sp / 'typen.yaml', required=False)
 dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [], spec.get('prozessvorlagen') or []
 ops, grs, prs = spec.get('ordnungspositionen') or [], spec.get('gruppen') or [], spec.get('prozesse') or []
 rks, fks, fds = spec.get('registerkarten') or [], spec.get('fachdatenkataloge') or [], spec.get('fachdaten') or []
+fdots, aks, vas = spec.get('fachdatenobjekttypen') or [], spec.get('aggregatsklassen') or [], spec.get('verknuepfungsarten') or []
 ids = {}
-for it in dts + gas + pvs + ops + grs + prs + rks + fks + fds:
+for it in dts + gas + pvs + ops + grs + prs + rks + fks + fds + fdots + aks + vas:
     if it['id'] in ids:
         report('E', it['id'] + ': ID doppelt')
     ids[it['id']] = it
-for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-'), (rks, 'RK-'), (fks, 'FK-'), (fds, 'FD-')):
+for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-'), (rks, 'RK-'), (fks, 'FK-'), (fds, 'FD-'),
+                 (fdots, 'FDOT-'), (aks, 'AK-'), (vas, 'VA-')):
     for it in lst:
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
 seen = set()
-for it in dts + gas + grs + prs + rks + fks + fds:
-    key = (it['id'][:2], it.get('typ'))
+for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas:
+    key = (it['id'].split('-')[0], it.get('typ'))
     if key in seen:
         report('E', it['id'] + ': typ ' + str(it.get('typ')) + ' doppelt')
     seen.add(key)
@@ -81,7 +85,7 @@ def check_entscheid(i, it):
 
 
 covered = set()
-for it in dts + gas + grs + prs + rks + fks + fds:
+for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas:
     i = it['id']
     if not SEG.match(str(it.get('typ', ''))):
         report('E', i + ': typ nur Buchstaben und Ziffern')
@@ -112,7 +116,7 @@ for g in grs:
 for r in rks:
     if not (r.get('registerkartenname') or {}).get('de'):
         report('E', r['id'] + ': registerkartenname.de fehlt (sichtbarer Name der Registerkarte)')
-if fds and not rks:
+if fds and not rks and not all(all(str(u.get('ref', '')).startswith('AK') for u in (f.get('verwendung') or [])) for f in fds):
     report('E', 'Fachdaten ohne Registerkarte: mindestens eine GeKonf-Registerkarte (RK-) anlegen')
 
 for k in fks:
@@ -129,15 +133,40 @@ for k in fks:
         if not (v.get('name') or {}).get('de'):
             report('E', k['id'] + ' ' + str(v.get('typ')) + ': name.de fehlt')
 
+for o in fdots:
+    if o.get('empfaenger') and not o.get('empfaenger_grund'):
+        report('W', o['id'] + ': als Empfaenger verwendbar nur mit Begruendung (empfaenger_grund): das Objekt muss den Charakter eines externen Empfaengers haben')
+
+for v in vas:
+    i = v['id']
+    q, z = v.get('quelle'), v.get('ziel')
+    if q not in VA_OBJ or z not in VA_OBJ:
+        report('E', i + ': quelle und ziel muessen dossier, geschaeftsvorfall oder fachdatenobjekt sein')
+    elif (q == 'fachdatenobjekt') == (z == 'fachdatenobjekt'):
+        report('E', i + ': nur dossier oder geschaeftsvorfall <-> fachdatenobjekt wird unterstuetzt')
+    g = v.get('gegenueber')
+    if g:
+        o = ids.get(g)
+        if not o or not str(g).startswith('VA-'):
+            report('E', i + ': gegenueber ' + str(g) + ' unbekannt (VA-)')
+        elif o.get('gegenueber') != i or o.get('quelle') != z or o.get('ziel') != q:
+            report('E', i + ': gegenueber ' + g + ' muss zurueckverweisen und Quelle und Ziel vertauschen')
+    elif q != z:
+        report('W', i + ': Verknuepfungsart ohne Gegenueber; die Rueckrichtung heisst dann gleich (nur sinnvoll bei neutraler Rolle)')
+
 for f in fds:
     i = f['id']
     dt = f.get('datentyp')
     if dt not in DATENTYPEN:
         report('E', i + ': datentyp ' + str(dt) + ' unbekannt')
         continue
-    if f.get('registerkarte') not in ids or not str(f.get('registerkarte')).startswith('RK-'):
+    use = f.get('verwendung') or []
+    only_agg = bool(use) and all(str(u.get('ref', '')).startswith('AK') for u in use)
+    if not only_agg and (f.get('registerkarte') not in ids or not str(f.get('registerkarte')).startswith('RK-')):
         report('E', i + ': registerkarte fehlt oder unbekannt (RK-)')
-    if f.get('erforderlich') and dt != 'janein':
+    if f.get('erforderlich') and dt == 'aggregat':
+        report('W', i + ': Aggregat als Pflichtfeld verlangt mindestens einen Eintrag; nur setzen, wenn ein Prozess die Liste auswertet (technische Erfordernis)')
+    elif f.get('erforderlich') and dt != 'janein':
         report('W', i + ': Pflichtfeld nur setzen, wenn technisch zwingend (Berechnung, Prozessentscheid); es blockiert das Speichern')
     if dt == 'janein' and f.get('erforderlich') is False:
         report('W', i + ': Ja/Nein ohne Pflicht erlaubt den Zustand Unbestimmt; Normalfall ist erforderlich')
@@ -148,30 +177,52 @@ for f in fds:
         elif f.get('initialwert') is not None and f['initialwert'] not in [v.get('typ') for v in k.get('werte') or []]:
             report('E', i + ': initialwert ' + str(f['initialwert']) + ' ist kein Wert des Katalogs')
     if dt == 'berechnet':
-        if f.get('objekttyp') not in OBJ:
-            report('E', i + ': objekttyp muss dossier, geschaeftsvorfall oder eingang sein')
+        if f.get('objekttyp') not in FDOBJ:
+            report('E', i + ': objekttyp muss dossier, geschaeftsvorfall, eingang, fachdatenobjekt oder aggregat sein')
         if f.get('ergebnistyp') not in ERGEBNISTYPEN:
             report('E', i + ': ergebnistyp ' + str(f.get('ergebnistyp')) + ' unbekannt')
         if not f.get('ausdruck'):
             report('E', i + ': ausdruck fehlt')
-    if dt == 'objektzeiger' and f.get('zeigertyp') not in ZEIGERTYPEN:
-        report('E', i + ': zeigertyp ' + str(f.get('zeigertyp')) + ' unbekannt')
+    if dt == 'objektzeiger':
+        if f.get('zeigertyp') not in ZEIGERTYPEN:
+            report('E', i + ': zeigertyp ' + str(f.get('zeigertyp')) + ' unbekannt')
+        if f.get('zeigertyp') == 'fachdatenobjekt':
+            if f.get('fdo_typ') and (f['fdo_typ'] not in ids or not str(f['fdo_typ']).startswith('FDOT-')):
+                report('E', i + ': fdo_typ ' + str(f['fdo_typ']) + ' unbekannt (FDOT-)')
+            vk = f.get('verknuepfung')
+            if vk and (vk not in ids or not str(vk).startswith('VA-')):
+                report('E', i + ': verknuepfung ' + str(vk) + ' unbekannt (VA-)')
+            if not vk:
+                report('W', i + ': Objektzeiger auf Fachdatenobjekt ohne Stammdatenverknuepfung; die Beziehung ist vom Stammdatenobjekt aus nicht sichtbar')
+            elif not f.get('entwicklungsbedarf') and not f.get('validierung'):
+                report('W', i + ': Objektzeiger und Stammdatenverknuepfung koennen nicht konfigurativ gekoppelt werden; entwicklungsbedarf (dynamisches Modul) oder validierung (Verknuepfung existiert) angeben')
+    if f.get('entwicklungsbedarf'):
+        report('W', i + ': Entwicklungsbedarf: ' + str(f['entwicklungsbedarf']))
+    if dt == 'aggregat':
+        ak = ids.get(f.get('aggregatsklasse'))
+        if not ak or not str(f.get('aggregatsklasse')).startswith('AK-'):
+            report('E', i + ': aggregatsklasse fehlt oder unbekannt (AK-)')
+        if f.get('liste') is False:
+            report('W', i + ': Aggregat ohne Liste erlaubt nur einen Eintrag und ist im GUI nicht erkennbar')
+        if any(str(u.get('ref', '')).startswith('AK') for u in use):
+            report('W', i + ': Aggregat in Aggregat ist nicht verifiziert')
     a = f.get('aktivierung')
     if a:
-        if a.get('objekttyp') not in OBJ:
-            report('E', i + ': aktivierung.objekttyp muss dossier, geschaeftsvorfall oder eingang sein')
+        if a.get('objekttyp') not in FDOBJ:
+            report('E', i + ': aktivierung.objekttyp muss dossier, geschaeftsvorfall, eingang, fachdatenobjekt oder aggregat sein')
         if not a.get('ausdruck'):
             report('E', i + ': aktivierung braucht einen Ausdruck (wahr oder falsch)')
         if a.get('modus', 'Editable') == 'Visible':
             report('W', i + ': Aktivierungsbedingung mit Visible blendet aus; Editable (schreibgeschuetzt) bevorzugen')
     if f.get('validierung'):
         report('W', i + ': Validierungsregeln werden noch nicht umgesetzt (spaetere Ausbaustufe)')
-    use = f.get('verwendung') or []
     if not use:
-        report('W', i + ': Fachdatum ohne Verwendung (keinem Dossiertyp oder keiner Geschaeftsart zugeordnet)')
+        report('W', i + ': Fachdatum ohne Verwendung (keinem Typ zugeordnet)')
     for u in use:
-        if u.get('ref') not in ids or str(u.get('ref'))[:3] not in ('DT-', 'GA-'):
-            report('E', i + ': Verwendung ' + str(u.get('ref')) + ' unbekannt (DT- oder GA-)')
+        if u.get('ref') not in ids or str(u.get('ref'))[:3] not in ('DT-', 'GA-', 'FDO', 'AK-'):
+            report('E', i + ': Verwendung ' + str(u.get('ref')) + ' unbekannt (DT-, GA-, FDOT- oder AK-)')
+        elif str(u.get('ref')).startswith('AK-') and u.get('registerkarte'):
+            report('W', i + ': Registerkarte bei Aggregat nicht moeglich (Listen haben keine Registerkarten)')
 
 
 def check_recipient(p, e):
@@ -300,7 +351,8 @@ if rf.exists():
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
 print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
-      + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(ents)) + ' Entscheide')
+      + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(fdots)) + ' Fachdatenobjekttypen, '
+      + str(len(aks)) + ' Aggregatsklassen, ' + str(len(vas)) + ' Verknuepfungsarten, ' + str(len(ents)) + ' Entscheide')
 for tag, lst in (('FEHLER', errors), ('WARNUNG', warnings), ('AKZEPTIERT', infos)):
     for m in lst:
         print('[' + tag + '] ' + m)
