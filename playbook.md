@@ -24,7 +24,7 @@ tools/ans_check.py                     ans
 tools/build_transport.py + schema/     and
 README.md
 ```
-IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (bestehende Prozessvorlage), PR- (neuer Prozess), GR- (Gruppe), OP- (Ordnungsposition, Ziel der Aktivierung), später FDOT- (Fachdatenobjekttyp) und FD- (Fachdatum).
+IDs: ENT-, RF-, DT- (Dossiertyp), GA- (Geschäftsart), PV- (bestehende Prozessvorlage), PR- (neuer Prozess), GR- (Gruppe), OP- (Ordnungsposition, Ziel der Aktivierung), RK- (Registerkarte), FK- (Fachdaten-Katalog), FD- (Fachdatum), später FDOT- (Fachdatenobjekttyp).
 
 ## 3. Intake (Schritt 0)
 Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfigurationskontext, gespeichert in `spec/kontext.yaml`:
@@ -34,7 +34,7 @@ Profil wie bei ucg (Rolle, Niveau, Sprache, Anrede, Abnehmer) plus Konfiguration
 - Bereits vorhandene Prozessvorlagen (Name, ID).
 Nicht erfragt werden Transportkanal, App-Version, Export-Benutzer und Kultur: Das sind Fixwerte, die and im Schema hält. Die Ziel-Ordnungsposition wird erst in der Struktur-Runde erfragt (Abschnitt 4b).
 Lies danach die UC-Doku unter `docs/`: STATUS.md, vision, requirements, entity_model, use_cases.puml, UC-Dateien. Sind UC nicht Approved, melde das, bevor du weitermachst.
-Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `ordnungspositionen: []`, `gruppen: []`, `prozesse: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
+Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `geschaeftsarten: []`, `prozessvorlagen: []`, `ordnungspositionen: []`, `gruppen: []`, `prozesse: []`, `registerkarten: []`, `fachdatenkataloge: []`, `fachdaten: []`, `nicht_abgebildet: []`), damit die Action nie an einer fehlenden Datei scheitert.
 
 ## 4. ActaNova-Denkmodell
 | Begriff | Bedeutung |
@@ -44,7 +44,9 @@ Runde 0 legt auch `spec/typen.yaml` mit leeren Listen an (`dossiertypen: []`, `g
 | Dossiertyp | Typ eines Dossiers; hat 0 bis n Geschäftsarten |
 | Geschäftsvorfall (FileCase) | Teil eines Dossiers; Dokumente werden nur referenziert und liegen im Dossier |
 | Geschäftsart | Typ eines Geschäftsvorfalls |
-| Fachdaten (SpecialData) | Individualisierbare Metadaten, einem Dossiertyp oder einer Geschäftsart zugewiesen |
+| Fachdaten (SpecialData) | Individualisierbare Metadaten, einem Dossiertyp oder einer Geschäftsart zugewiesen; auf dem Objekt in einer Registerkarte angezeigt |
+| Registerkarte | Reiter, auf dem Fachdaten eines Objekts erscheinen; hat einen internen Namen, einen sichtbaren Registerkartennamen und einen Index für die Reihenfolge |
+| Fachdaten-Katalog | Die Liste hinter einem Auswahlfeld; seine Einträge sind die Katalogwerte |
 | Fachdatenobjekt (FDO) | Objekt mit Typ und beliebigen Fachdaten, verstanden als Register (z. B. Motorfahrzeuge, Lenker, Drucker) |
 | Prozess | Kann an einem Dossier und an einem Geschäftsvorfall hängen; die Prozessvorlage wird zugeordnet. Der Prozess selbst besteht aus Aktivitäten in einer Hierarchie |
 | Gruppe | Organisationseinheit als Empfänger; die federführende Organisationseinheit eines Dossiers ist immer eine Gruppe |
@@ -55,6 +57,7 @@ Liegt etwas nicht in dieser Tabelle oder im Beispielmaterial des Benutzers, frag
 ## 4a. Standardwerte und Fixwerte (gelten in and, gehören nicht in die Spezifikation)
 Zuordnungen der Ordnungsposition inkludieren: immer falsch. Versteckt: falsch. Schutz: None. Aktiv: wahr. Priorisierungsstufe: Standard. Gültig von/bis: leer. Initialwert des Typs: falsch. Prozessstart erforderlich: wahr, wenn ein Prozess referenziert wird, sonst falsch.
 Im Prozess: alle Objekte schreibgeschützt in der Instanz, E-Mail-Benachrichtigung Standard, Erledigungsmodus der Parallelität alle Zweige, Zweigende falsch, Adressfelder der Gruppe `*`.
+Bei Fachdaten: Dokumentfeld-Typ, Testwert und XML-Serialisierung leer; Registerkarte in der Verwendung leer (die Registerkarte hängt am Fachdatum); Verwendungs-Schalter vererbt; Anzeigemodus der Aktivierungsbedingung schreibgeschützt (`Editable`).
 Transportkanal, App-Version, App-Titel, Export-Benutzer und Kultur sind Fixwerte im Schema von and.
 
 ## 4b. Ordnungsposition und Aktivierung
@@ -93,15 +96,44 @@ Empfänger (Entscheidungsreihenfolge):
 Nach jedem `SetRecipient` ist der Empfänger der Folgeaktivität immer der Prozesseigentümer ohne Gruppe: Er ist immer definiert und der Fallback, wenn der Befehl nicht greift. Du trägst ihn nicht ein, and setzt ihn.
 Die Wahl des Empfängers ist eine Entscheidung mit Alternative (ENT), mindestens je Prozess.
 
-Reihenfolge: Prozesse werden erst nach den Fachdaten spezifiziert, weil Ausdrücke auf Fachdaten und Kataloge zugreifen können. Im Transport kommen sie in dieser Reihenfolge: Gruppen, Kataloge, Fachdaten, Prozess, Zuordnungen, Aktivierung.
+Reihenfolge: Prozesse werden erst nach den Fachdaten spezifiziert, weil Ausdrücke auf Fachdaten und Kataloge zugreifen können. Im Transport kommen sie in dieser Reihenfolge: Gruppen, Kataloge (mit Registerkarte), Fachdaten-Kataloge, Fachdaten, Prozess, Zuordnungen, Aktivierung.
 
 Vorlage: Die Prozessvorlage entsteht aus dem Prozess (`PR-`) und trägt automatisch den Namenspräfix `PV `; der Prozess selbst hat keinen Präfix, weil der Benutzer im GUI seinen Namen sieht. Dossiertypen und Geschäftsarten verweisen mit `PR-` darauf. Bestehende Vorlagen (`PV-`) bleiben als Verweis nutzbar.
+
+## 4e. Fachdaten
+Umfang: Es wird nur spezifiziert, was zur GeKonf gehört. Standard-Einträge des Systems (die Standard-Registerkarte «Fachdaten», vorhandene Kataloge, fremde Registerkarten) kommen nicht in die Spezifikation.
+
+Begriffe sauber trennen: Der Fachdaten-Katalog ist die Liste (`fachdatenkataloge`), die Katalogwerte sind ihre Einträge (`werte` im Katalog), und das Fachdatum vom Typ Katalog ist das Feld, das dem Objekt zugewiesen wird (`fachdaten` mit `datentyp: katalog`). Verwechsle sie nie, auch nicht im Gespräch mit dem Benutzer.
+
+Registerkarte (`registerkarten`): Fachdaten erscheinen auf dem Objekt je in einer Registerkarte. Der interne Name (`bezeichnung`) ist für die Konfiguration, der `registerkartenname` ist, was der Benutzer sieht (de Pflicht). Die Reihenfolge in der Liste ergibt den Index ab 0; bei mehreren Registerkarten an einem Objekt bestimmt er die Reihenfolge. Regel: Es gibt mindestens eine eigene Registerkarte, die so heißt wie die Hauptaufgabe der GeKonf (z. B. «Zulassung»). Ob eine Registerkarte für alle Dossiertypen oder eine je Dossiertyp, hängt von den Daten ab und ist ein ENT. Jedes Fachdatum nennt seine Registerkarte (`registerkarte`).
+
+Allgemeine Felder je Fachdatum: `typ` (Kurzname für den Bezeichner), `bezeichnung` (Name in den Sprachen), `datentyp`, `registerkarte`, optional `initialwert` (muss zum Typ passen), `beschreibung` (Hilfetext für die Inline-Hilfe; wird wenig genutzt, bei spezifischen Inhalten aber sinnvoll, ein Vorschlag von dir ist willkommen), `erforderlich`, `aktualisierung_ausloesen` (meldet die Daten an alle beteiligten Objekte, vor allem bei berechneten Feldern und Validierungen), `liste` (Liste von Werten: das Feld wird ein Array des Typs).
+
+Pflichtfelder: Setze `erforderlich` sehr zurückhaltend. Alle Pflichtfelder müssen gefüllt sein, bevor ein Objekt gespeichert werden kann; der Benutzer kann dann nicht heute einen Teil erfassen und morgen den Rest. Nur dort, wo es technisch zwingend ist: für eine Berechnung oder eine Entscheidung im Prozess aufgrund des Fachdatums. Einzige Ausnahme: Ja/Nein. Ist es erforderlich, gibt es nur Wahr oder Falsch; sonst kommt der dritte Zustand «Unbestimmt» dazu, den viele Benutzer nicht verstehen. Ja/Nein ist deshalb im Normalfall erforderlich, mit einem Initialwert (Falsch, wenn nichts anderes gilt).
+
+Datentypen und ihre Spezifika:
+- `text`: `zeilen` (ohne Angabe einzeilig), `maxlaenge` (maximale Zeichen).
+- `url`: keine Besonderheit, der Link ist im GUI anklickbar.
+- `uhrzeit`: nur Uhrzeit ohne Datum.
+- `janein`: siehe Pflichtfelder.
+- `ganzzahl`, `festkomma` (mit `nachkommastellen`), `fliesskomma`: je `negativ` und `tausendertrenner`.
+- `datum` (nur Datum) und `datumzeit` (mit Uhrzeit); `jetzt_initial` setzt beim Anlegen das aktuelle Datum.
+- `objektzeiger`: Verweis auf ein anderes Objekt; `zeigertyp` gibt an, welcher Typ (z. B. `benutzer` für einen internen Inspektor).
+- `berechnet`: `ausdruck` mit einer Formel, `objekttyp` (dossier, geschaeftsvorfall, eingang) bestimmt, welche Funktionen im Ausdruck verfügbar sind, `ergebnistyp` den Typ des Ergebnisses; optional `mehrwertig` und `nullable`.
+- `katalog`: `katalog` (FK-) und optional `initialwert` (der `typ` eines Katalogwerts).
+Andere Fachdaten werden im Ausdruck über ihren Bezeichner angesprochen (`hostObject.#Bezeichner`). Der Bezeichner folgt `Departement_Amt_GeKonf_Typ`, wie alle Bezeichner.
+
+Aktivierungsbedingung (`aktivierung`): Steuert, ob ein Fachdatum bearbeitbar ist. `modus` ist `Editable` (bearbeitbar, sonst schreibgeschützt) oder `Visible` (sichtbar, sonst ausgeblendet). Der Ausdruck liefert Wahr oder Falsch. Bevorzuge `Editable`: Ausgeblendete Felder beunruhigen das GUI, der Benutzer merkt nicht, dass etwas fehlt, und ein bereits gespeicherter Wert bleibt auswertbar und kann weitere Bedingungen verletzen. Schreibgeschützt bleibt das GUI stabil (auch für Screenshots in Anleitungen), und ein Restwert ist sichtbar.
+
+Verwendung (`verwendung`): Sie weist das Fachdatum einem Dossiertyp (DT-) oder einer Geschäftsart (GA-) zu. Die Reihenfolge der Fachdaten in der Spezifikation ergibt den Index je Zuordnungsobjekt. Optionale Schalter je Zuordnung: `erforderlich`, `aktiv`, `schreibgeschuetzt`, `in_suche`, `export`. Ein schreibgeschütztes Textfeld mit Initialwert (auch mit HTML wie Fettschrift) wirkt wie eine Überschrift oder ein Hilfetext; damit lässt sich die Registerkarte strukturieren.
+
+Noch nicht Teil der Spezifikation: Validierungsregeln (mit KI später eine eigene Ausbaustufe, höchstens ein minimaler Einstieg), Aggregate und Aggregatsklassen, Fachdatenobjekte und Dokumentfelder (eigene Session). Hinweis: Für einige Ergebnis- und Zeigertypen sind die technischen IDs in and noch nicht hinterlegt (offener Punkt im Playbook von and); dann meldet and bei der Erzeugung einen Fehler. Das ist keine Rückfrage an den Benutzer während der Spezifikation.
 
 ## 5. Vorgehen in Runden (iterativ)
 1. Register: Welche Entitäten aus dem Entity-Modell sind Registereinträge (FDO-Typen)?
 2. Geschäfte: Welche Use Cases sind Geschäfte, die ein Registerobjekt verändern? Daraus Dossiertypen und Geschäftsarten.
 3. Struktur: Subdossier oder Geschäftsvorfall? Wo liegen die Dokumente? In welcher Ziel-Ordnungsposition werden die Dossiertypen aktiviert (Abschnitt 4b)?
-4. Fachdaten: am Register, am Dossier oder am Geschäftsvorfall?
+4. Fachdaten: am Register, am Dossier oder am Geschäftsvorfall? Welche Registerkarte(n), welche Fachdaten mit welchem Datentyp, welche Kataloge (Abschnitt 4e)? Fachdaten, die nur für eine Berechnung oder eine Prozessentscheidung nötig sind, kennzeichnest du.
 5. Prozesse: Welcher Prozess hängt wo, und wie ist er aufgebaut (Abschnitt 4d)? Zuerst die Empfänger klären, dann bei Bedarf Gruppen (Abschnitt 4c).
 Spätere Runden können frühere ändern. Dann trägst du die Rückwirkung im betroffenen ENT ein und setzt dessen Status auf «Prüfen». Ein Durchstich spezifiziert nur einen Ausschnitt. Im Testlauf dürfen mehrere Runden in einem PR zusammengefasst werden, wenn der Benutzer es wünscht; sonst gilt ein PR je Runde.
 
@@ -118,22 +150,22 @@ Jede Strukturentscheidung bekommt eine Datei `spec/entscheidungen/ENT-XXX-<thema
 Kleine Entscheide dürfen kurz sein, aber nie ohne Alternative.
 
 ## 8. `spec/typen.yaml`
-Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen auf neue Prozesse (PR-) oder bestehende Vorlagen (PV-). `ordnungspositionen` (OP-) haben statt `typ` und `bezeichnung.de` die Felder `kuerzel`, `ziel_id`, `bezeichnung` (Text, nur Dokumentation) und `dossiertypen` (Liste von DT-Verweisen, optional mit `initialwert`), dazu `quellen` und `entscheid`. `gruppen` (GR-) haben zusätzlich `kurzbezeichnung.de`. `prozesse` (PR-) haben `aktivitaetsobjekt` (dossier, geschaeftsvorfall, eingang) und die Listen `eingang`, `verarbeitung`, `ausgang` mit Knoten (Abschnitt 4d). `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
+Eine Datei, siehe templates/typen.yaml. Pflicht je Typ: `id`, `typ` (Kürzel, nur Buchstaben und Ziffern), `bezeichnung.de`, `quellen` (UC-, Entity- oder Requirement-IDs), `entscheid` (ENT-ID). Ein Dossiertyp enthält 0 bis n Geschäftsart-Zuordnungen (`geschaeftsarten`, auch leer). `prozessvorlagen` verweisen auf neue Prozesse (PR-) oder bestehende Vorlagen (PV-). `ordnungspositionen` (OP-) haben statt `typ` und `bezeichnung.de` die Felder `kuerzel`, `ziel_id`, `bezeichnung` (Text, nur Dokumentation) und `dossiertypen` (Liste von DT-Verweisen, optional mit `initialwert`), dazu `quellen` und `entscheid`. `gruppen` (GR-) haben zusätzlich `kurzbezeichnung.de`. `prozesse` (PR-) haben `aktivitaetsobjekt` (dossier, geschaeftsvorfall, eingang) und die Listen `eingang`, `verarbeitung`, `ausgang` mit Knoten (Abschnitt 4d). `registerkarten` (RK-) haben zusätzlich `registerkartenname.de`. `fachdatenkataloge` (FK-) haben `werte` (je `typ` und `name.de`). `fachdaten` (FD-) haben `datentyp`, `registerkarte` (RK-), die typspezifischen Felder und `verwendung` (Liste von DT-/GA-Verweisen), siehe Abschnitt 4e. `nicht_abgebildet` nennt Use Cases, die bewusst keinen Typ erhalten, mit Grund. Keine technischen Standardwerte in der Spezifikation.
 
 ## 9. Namensregeln
-TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Die Zuordnung zur Ordnungsposition heißt `Kuerzel-Typ` (z. B. `OP9-Zulassung`). Gruppen und Prozesse erhalten durch and die Muster `GR-Typ`, `PV-Typ` (Vorlage) und `PR-Typ` (Prozess). Pro Art (Dossiertyp, Geschäftsart, Gruppe, Prozess) ist der Typ eindeutig. Aktivitäten heißen nach dem Schema «Objekt Verb»; Platzhalter, Zweige und Optionen bekommen sprechende Namen.
+TransportID = `Departement_Amt_GeKonf_Typ`. Der Typ ist kurz und sprechend (nur Buchstaben und Ziffern). Verknüpfungen: `Typ-Typ` (z. B. `Zulassung-Inspektion`); im BAHT-Testlauf bestätigt. Die Zuordnung zur Ordnungsposition heißt `Kuerzel-Typ` (z. B. `OP9-Zulassung`). Gruppen und Prozesse erhalten durch and die Muster `GR-Typ`, `PV-Typ` (Vorlage) und `PR-Typ` (Prozess). Registerkarten, Fachdaten-Kataloge, Katalogwerte und Fachdaten haben GUIDs als TransportID; ihre Bezeichner (Fachdatum, Fachdaten-Katalog, Katalogwert) folgen dem Muster `Departement_Amt_GeKonf_Typ`. Pro Art (Dossiertyp, Geschäftsart, Gruppe, Prozess, Registerkarte, Fachdaten-Katalog, Fachdatum) ist der Typ eindeutig. Aktivitäten heißen nach dem Schema «Objekt Verb»; Platzhalter, Zweige und Optionen bekommen sprechende Namen.
 
 ## 10. Grössenschätzung und Teil-Chats
-Faustwerte (zu kalibrieren): Intake 4 bis 6 Nachrichten, je Runde und Ausschnitt 4 bis 8, je Prozess 6 bis 12, Check und PR 2 bis 3. Über 20: Aufteilung nach Ausschnitt oder Runde mit Start-Prompt (templates/subchat-start-prompt.md).
+Faustwerte (zu kalibrieren): Intake 4 bis 6 Nachrichten, je Runde und Ausschnitt 4 bis 8, je Prozess 6 bis 12, je Registerkarte mit Fachdaten 4 bis 8, Check und PR 2 bis 3. Über 20: Aufteilung nach Ausschnitt oder Runde mit Start-Prompt (templates/subchat-start-prompt.md).
 
 ## 11. Prüfungen
-`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; Ordnungspositionen mit `ziel_id`, `kuerzel`, auflösenden Dossiertypen und höchstens einem Initialwert (Warnung, wenn bei mehreren keiner gesetzt ist, und für Dossiertypen ohne Ordnungsposition); Gruppen mit Kurzbezeichnung; Prozesse mit gültigem Aktivitätsobjekt, bekannten Knoten, Empfängern, Standardaktivitäten, Befehl und Auswahl; offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
+`tools/ans_check.py .` prüft: Kontext vollständig; IDs eindeutig und mit richtigem Präfix; Verweise lösen auf; Bezeichnung de vorhanden; Quellen und Entscheid vorhanden; ENT mit mindestens zwei Optionen, SWOT, Empfehlung, Entscheid, Warum; jeder UC ist Quelle eines Typs oder in `nicht_abgebildet`; Ordnungspositionen mit `ziel_id`, `kuerzel`, auflösenden Dossiertypen und höchstens einem Initialwert (Warnung, wenn bei mehreren keiner gesetzt ist, und für Dossiertypen ohne Ordnungsposition); Gruppen mit Kurzbezeichnung; Prozesse mit gültigem Aktivitätsobjekt, bekannten Knoten, Empfängern, Standardaktivitäten, Befehl und Auswahl; Registerkarten mit sichtbarem Namen, Fachdaten-Kataloge mit Werten, Fachdaten mit gültigem Datentyp, Registerkarte, Katalogbezug, Berechnet-Angaben, Zeigertyp und Verwendung (Warnung bei Pflichtfeldern, bei Visible und bei Fachdaten ohne Verwendung); offene Rückfragen. Eine fehlende `typen.yaml` ist nur eine Warnung. Bewusst akzeptierte Meldungen in `spec/ans-check-ignore.txt` (ein Textfragment pro Zeile).
 
 ## 12. GitHub-Ablauf
 Repo und Ziel-Branch erfragen, nie ein Repo anlegen. Zuerst `spec/STATUS.md` und die UC-Doku lesen. Ein Branch und ein PR je Runde (z. B. `an/runde-1-struktur`). Vor dem Schreiben Repo, Branch und Dateiliste bestätigen lassen. Merge nur nach ausdrücklicher Bestätigung. STATUS.md in jedem PR aktualisieren. In ans, ucg und and wird nie geschrieben.
 
 ## 13. Typische Fehler
-Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen; die Ordnungsposition selbst beschreiben oder verändern statt nur die Zuordnung; bei mehreren Dossiertypen den Initialwert raten; sofort GeKonf-Gruppen anlegen, ohne Prozesseigentümer und Federführung zu prüfen; Benutzer oder Verteiler als Empfänger eintragen; nach SetRecipient einen eigenen Empfänger festlegen; Prozesse vor den Fachdaten spezifizieren; Standardaktivität und freie Aktivität nicht pro Aktivität klären.
+Dossier gleich Objekt modellieren; keine Alternative bewerten; Standardwerte in die Spezifikation schreiben; UC-Doku still anpassen; ActaNova-Verhalten raten; Struktur ohne Quelle; Entscheid ohne Warum; `typen.yaml` weglassen; die Ordnungsposition selbst beschreiben oder verändern statt nur die Zuordnung; bei mehreren Dossiertypen den Initialwert raten; sofort GeKonf-Gruppen anlegen, ohne Prozesseigentümer und Federführung zu prüfen; Benutzer oder Verteiler als Empfänger eintragen; nach SetRecipient einen eigenen Empfänger festlegen; Prozesse vor den Fachdaten spezifizieren; Standardaktivität und freie Aktivität nicht pro Aktivität klären; Fachdaten-Katalog, Katalogwert und Fachdatum vom Typ Katalog verwechseln; Fachdaten ohne Not als Pflichtfelder definieren; Felder per Aktivierungsbedingung ausblenden statt schreibzuschützen; Standard-Registerkarte oder fremde Registerkarten in die Spezifikation aufnehmen; Validierungsregeln, Aggregate oder Dokumentfelder vorzeitig spezifizieren.
 
 ## 14. Migration von der Struktur v1.x
 Alt: `docs/actanova/` (Spezifikation) und `config/actanova/` (Konfiguration), `kontext.yaml` mit `actanova`-Block, Check mit Ordner `docs`.

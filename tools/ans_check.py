@@ -17,6 +17,9 @@ STD = {'ZumAbschluss', 'ZumVisum', 'ZumVisumAusgang', 'ZurBearbeitung', 'Zurdigi
        'ZurInformation', 'ZurKenntnis', 'ZurPhysischenUnterschrift', 'ZurStellungnahmeDokumentBefundliste', 'ZurStellungnahme', 'ZurZuteilung'}
 OBJ = {'dossier', 'geschaeftsvorfall', 'eingang'}
 KINDS = ('standard', 'aktivitaet', 'benachrichtigung', 'befehl', 'parallel', 'auswahl')
+DATENTYPEN = {'text', 'url', 'uhrzeit', 'janein', 'ganzzahl', 'festkomma', 'fliesskomma', 'datum', 'datumzeit', 'berechnet', 'katalog', 'objektzeiger'}
+ERGEBNISTYPEN = {'text', 'ganzzahl', 'janein', 'festkomma', 'fliesskomma', 'datum', 'datumzeit', 'uhrzeit'}
+ZEIGERTYPEN = {'benutzer', 'gruppe', 'dokument', 'fachdatenobjekt'}
 
 
 def report(level, msg):
@@ -45,17 +48,18 @@ for k in ('departement', 'amt', 'gekonf'):
 spec = load(sp / 'typen.yaml', required=False)
 dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [], spec.get('prozessvorlagen') or []
 ops, grs, prs = spec.get('ordnungspositionen') or [], spec.get('gruppen') or [], spec.get('prozesse') or []
+rks, fks, fds = spec.get('registerkarten') or [], spec.get('fachdatenkataloge') or [], spec.get('fachdaten') or []
 ids = {}
-for it in dts + gas + pvs + ops + grs + prs:
+for it in dts + gas + pvs + ops + grs + prs + rks + fks + fds:
     if it['id'] in ids:
         report('E', it['id'] + ': ID doppelt')
     ids[it['id']] = it
-for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-')):
+for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-'), (rks, 'RK-'), (fks, 'FK-'), (fds, 'FD-')):
     for it in lst:
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
 seen = set()
-for it in dts + gas + grs + prs:
+for it in dts + gas + grs + prs + rks + fks + fds:
     key = (it['id'][:2], it.get('typ'))
     if key in seen:
         report('E', it['id'] + ': typ ' + str(it.get('typ')) + ' doppelt')
@@ -77,7 +81,7 @@ def check_entscheid(i, it):
 
 
 covered = set()
-for it in dts + gas + grs + prs:
+for it in dts + gas + grs + prs + rks + fks + fds:
     i = it['id']
     if not SEG.match(str(it.get('typ', ''))):
         report('E', i + ': typ nur Buchstaben und Ziffern')
@@ -104,6 +108,70 @@ for it in dts + gas + grs + prs:
 for g in grs:
     if not (g.get('kurzbezeichnung') or {}).get('de'):
         report('E', g['id'] + ': kurzbezeichnung.de fehlt')
+
+for r in rks:
+    if not (r.get('registerkartenname') or {}).get('de'):
+        report('E', r['id'] + ': registerkartenname.de fehlt (sichtbarer Name der Registerkarte)')
+if fds and not rks:
+    report('E', 'Fachdaten ohne Registerkarte: mindestens eine GeKonf-Registerkarte (RK-) anlegen')
+
+for k in fks:
+    werte = k.get('werte') or []
+    if not werte:
+        report('W', k['id'] + ': Fachdaten-Katalog ohne Werte')
+    vt = set()
+    for v in werte:
+        if not SEG.match(str(v.get('typ', ''))):
+            report('E', k['id'] + ': Katalogwert-typ nur Buchstaben und Ziffern: ' + str(v.get('typ')))
+        if v.get('typ') in vt:
+            report('E', k['id'] + ': Katalogwert-typ doppelt: ' + str(v.get('typ')))
+        vt.add(v.get('typ'))
+        if not (v.get('name') or {}).get('de'):
+            report('E', k['id'] + ' ' + str(v.get('typ')) + ': name.de fehlt')
+
+for f in fds:
+    i = f['id']
+    dt = f.get('datentyp')
+    if dt not in DATENTYPEN:
+        report('E', i + ': datentyp ' + str(dt) + ' unbekannt')
+        continue
+    if f.get('registerkarte') not in ids or not str(f.get('registerkarte')).startswith('RK-'):
+        report('E', i + ': registerkarte fehlt oder unbekannt (RK-)')
+    if f.get('erforderlich') and dt != 'janein':
+        report('W', i + ': Pflichtfeld nur setzen, wenn technisch zwingend (Berechnung, Prozessentscheid); es blockiert das Speichern')
+    if dt == 'janein' and f.get('erforderlich') is False:
+        report('W', i + ': Ja/Nein ohne Pflicht erlaubt den Zustand Unbestimmt; Normalfall ist erforderlich')
+    if dt == 'katalog':
+        k = ids.get(f.get('katalog'))
+        if not k or not str(f.get('katalog')).startswith('FK-'):
+            report('E', i + ': katalog fehlt oder unbekannt (FK-)')
+        elif f.get('initialwert') is not None and f['initialwert'] not in [v.get('typ') for v in k.get('werte') or []]:
+            report('E', i + ': initialwert ' + str(f['initialwert']) + ' ist kein Wert des Katalogs')
+    if dt == 'berechnet':
+        if f.get('objekttyp') not in OBJ:
+            report('E', i + ': objekttyp muss dossier, geschaeftsvorfall oder eingang sein')
+        if f.get('ergebnistyp') not in ERGEBNISTYPEN:
+            report('E', i + ': ergebnistyp ' + str(f.get('ergebnistyp')) + ' unbekannt')
+        if not f.get('ausdruck'):
+            report('E', i + ': ausdruck fehlt')
+    if dt == 'objektzeiger' and f.get('zeigertyp') not in ZEIGERTYPEN:
+        report('E', i + ': zeigertyp ' + str(f.get('zeigertyp')) + ' unbekannt')
+    a = f.get('aktivierung')
+    if a:
+        if a.get('objekttyp') not in OBJ:
+            report('E', i + ': aktivierung.objekttyp muss dossier, geschaeftsvorfall oder eingang sein')
+        if not a.get('ausdruck'):
+            report('E', i + ': aktivierung braucht einen Ausdruck (wahr oder falsch)')
+        if a.get('modus', 'Editable') == 'Visible':
+            report('W', i + ': Aktivierungsbedingung mit Visible blendet aus; Editable (schreibgeschuetzt) bevorzugen')
+    if f.get('validierung'):
+        report('W', i + ': Validierungsregeln werden noch nicht umgesetzt (spaetere Ausbaustufe)')
+    use = f.get('verwendung') or []
+    if not use:
+        report('W', i + ': Fachdatum ohne Verwendung (keinem Dossiertyp oder keiner Geschaeftsart zugeordnet)')
+    for u in use:
+        if u.get('ref') not in ids or str(u.get('ref'))[:3] not in ('DT-', 'GA-'):
+            report('E', i + ': Verwendung ' + str(u.get('ref')) + ' unbekannt (DT- oder GA-)')
 
 
 def check_recipient(p, e):
@@ -231,7 +299,8 @@ if rf.exists():
     if n:
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
-print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, ' + str(len(ents)) + ' Entscheide')
+print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
+      + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(ents)) + ' Entscheide')
 for tag, lst in (('FEHLER', errors), ('WARNUNG', warnings), ('AKZEPTIERT', infos)):
     for m in lst:
         print('[' + tag + '] ' + m)
