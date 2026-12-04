@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.5.0
+
+Komponentenkonfiguration und Geschäftsobjektvorlagen (Durchstich 6).
+
+- Neue Typen in `typen.yaml`: `komponentenkonfigurationen` (KK-) und `geschaeftsobjektvorlagen` (GV-).
+- Komponentenkonfiguration: eine systemweite Konfiguration je Komponente und GeKonf, mit Konfigurationstyp-ID der Komponente und einer Liste von Eigenschaften mit Standardwerten (wie früher INI-Dateien). Sie dient dazu, Werte, die ein Skript oder eine Komponente braucht (zum Beispiel die zuständige Sektion), nicht fest im Code zu hinterlegen, sondern einstellbar zu halten. Es gibt sie nur, wenn die GeKonf sie braucht. Mandantenfähige Konfiguration und Verfügbarkeitszuordnungen sind nicht enthalten.
+- Geschaeftsobjektvorlage: eine Dossiervorlage mit Name, Dossiertyp, optional Prozess (wird als zu startender Prozess vorbelegt) und zwei Initialisierungsskripten. Das Skript vor dem Erstellen der untergeordneten Objekte ist der Normalfall, mit dem Fachdaten schon vor dem Anlegen belegt werden können; das Skript danach ist selten nötig. Die Stammordnervorlage entsteht im Transport automatisch.
+- Platzhalter in den Skripten: `{{fd:FD-001}}` (Bezeichner des Fachdatums), `{{kw:FK-001/Wert}}` (Bezeichner des Katalogwerts) und `{{id:VA-001}}` (TransportID, auch FDOT- und AK-). Damit stehen keine festen Bezeichner im Skript.
+- Playbook: neuer Abschnitt 4g; Runde 6 (Konfiguration und Vorlagen) nach den Prozessen; Anpassungen in den Abschnitten 2, 3, 4, 4a, 8, 9, 10, 11 und 13.
+- `ans_check.py` prüft die neuen Typen, die Konfigurationstyp-ID, doppelte Eigenschaften, Klartextwerte bei Passwort-ähnlichen Eigenschaften, Dossiertyp und Prozess der Vorlage und die Platzhalter.
+- Nicht enthalten: Geschäftsvorfallvorlage und Ordnervorlagen (brauchen Beispielexporte), andere Werte der Geschäftszeichenbildung für Subdossiers als `Numerator`.
+
 ## v2.4.0
 
 Stammdaten: Fachdatenobjekttyp, Aggregatsklasse und Verknüpfungsart (Durchstich 5).
