@@ -52,18 +52,19 @@ dts, gas, pvs = spec.get('dossiertypen') or [], spec.get('geschaeftsarten') or [
 ops, grs, prs = spec.get('ordnungspositionen') or [], spec.get('gruppen') or [], spec.get('prozesse') or []
 rks, fks, fds = spec.get('registerkarten') or [], spec.get('fachdatenkataloge') or [], spec.get('fachdaten') or []
 fdots, aks, vas = spec.get('fachdatenobjekttypen') or [], spec.get('aggregatsklassen') or [], spec.get('verknuepfungsarten') or []
+kks, gvs = spec.get('komponentenkonfigurationen') or [], spec.get('geschaeftsobjektvorlagen') or []
 ids = {}
-for it in dts + gas + pvs + ops + grs + prs + rks + fks + fds + fdots + aks + vas:
+for it in dts + gas + pvs + ops + grs + prs + rks + fks + fds + fdots + aks + vas + kks + gvs:
     if it['id'] in ids:
         report('E', it['id'] + ': ID doppelt')
     ids[it['id']] = it
 for lst, pre in ((dts, 'DT-'), (gas, 'GA-'), (pvs, 'PV-'), (ops, 'OP-'), (grs, 'GR-'), (prs, 'PR-'), (rks, 'RK-'), (fks, 'FK-'), (fds, 'FD-'),
-                 (fdots, 'FDOT-'), (aks, 'AK-'), (vas, 'VA-')):
+                 (fdots, 'FDOT-'), (aks, 'AK-'), (vas, 'VA-'), (kks, 'KK-'), (gvs, 'GV-')):
     for it in lst:
         if not it['id'].startswith(pre):
             report('E', it['id'] + ': ID muss mit ' + pre + ' beginnen')
 seen = set()
-for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas:
+for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas + kks + gvs:
     key = (it['id'].split('-')[0], it.get('typ'))
     if key in seen:
         report('E', it['id'] + ': typ ' + str(it.get('typ')) + ' doppelt')
@@ -85,7 +86,7 @@ def check_entscheid(i, it):
 
 
 covered = set()
-for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas:
+for it in dts + gas + grs + prs + rks + fks + fds + fdots + aks + vas + kks + gvs:
     i = it['id']
     if not SEG.match(str(it.get('typ', ''))):
         report('E', i + ': typ nur Buchstaben und Ziffern')
@@ -224,6 +225,59 @@ for f in fds:
         elif str(u.get('ref')).startswith('AK-') and u.get('registerkarte'):
             report('W', i + ': Registerkarte bei Aggregat nicht moeglich (Listen haben keine Registerkarten)')
 
+GUIDRE = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+SECRET = re.compile(r'passw|secret|token|apikey|privatekey|kennwort', re.I)
+PHRE = re.compile(r'\{\{\s*(fd|kw|id)\s*:\s*([^}]*?)\s*\}\}')
+
+
+def check_placeholders(i, text):
+    for kind, arg in PHRE.findall(text or ''):
+        if kind == 'fd':
+            if not arg.startswith('FD-') or arg not in ids:
+                report('E', i + ': Platzhalter {{fd:' + arg + '}} unbekannt (FD-)')
+        elif kind == 'kw':
+            ref, _, wert = arg.partition('/')
+            k = ids.get(ref)
+            if not ref.startswith('FK-') or k is None or wert not in [v.get('typ') for v in k.get('werte') or []]:
+                report('E', i + ': Platzhalter {{kw:' + arg + '}} unbekannt (FK-xxx/Wert)')
+        elif not any(arg.startswith(p) for p in ('VA-', 'FDOT-', 'AK-')) or arg not in ids:
+            report('E', i + ': Platzhalter {{id:' + arg + '}} unbekannt (VA-, FDOT- oder AK-)')
+
+
+for k in kks:
+    i = k['id']
+    if not GUIDRE.match(str(k.get('konfigurationstyp_id', ''))):
+        report('E', i + ': konfigurationstyp_id fehlt oder ist keine GUID (die GUID liefert die Komponente)')
+    werte = k.get('werte') or []
+    if not werte:
+        report('W', i + ': Komponentenkonfiguration ohne Werte')
+    props = set()
+    for v in werte:
+        p = str(v.get('eigenschaft', ''))
+        if not re.match(r'^\w+$', p):
+            report('E', i + ': eigenschaft fehlt oder ungueltig: ' + p)
+        elif p in props:
+            report('E', i + ': eigenschaft doppelt: ' + p)
+        props.add(p)
+        if v.get('wert') is None:
+            report('E', i + ' ' + p + ': wert fehlt')
+        if SECRET.search(p):
+            report('W', i + ' ' + p + ': Wert steht im Klartext in Spezifikation, Repo und Excel; Geheimnisse gehoeren in den Vault, hier nur dessen Namen')
+
+for g in gvs:
+    i = g['id']
+    if g.get('dossiertyp') not in ids or not str(g.get('dossiertyp')).startswith('DT-'):
+        report('E', i + ': dossiertyp fehlt oder unbekannt (DT-)')
+    pr = g.get('prozess')
+    if pr and (pr not in ids or str(pr)[:3] not in ('PR-', 'PV-')):
+        report('E', i + ': prozess ' + str(pr) + ' unbekannt (PR- oder PV-)')
+    if g.get('geschaeftszeichen_subdossier', 'Numerator') != 'Numerator':
+        report('W', i + ': Geschaeftszeichenbildung Subdossier ' + str(g['geschaeftszeichen_subdossier']) + ' ist nicht verifiziert (nur Numerator stammt aus einem Export)')
+    for key in ('skript_vor', 'skript_nach'):
+        check_placeholders(i, g.get(key))
+    if not (pr or g.get('skript_vor') or g.get('skript_nach')):
+        report('W', i + ': Vorlage ohne Prozess und ohne Skript hat ausser dem Namen keine Wirkung')
+
 
 def check_recipient(p, e):
     if not isinstance(e, dict) or not e:
@@ -352,7 +406,8 @@ if rf.exists():
 
 print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
       + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(fdots)) + ' Fachdatenobjekttypen, '
-      + str(len(aks)) + ' Aggregatsklassen, ' + str(len(vas)) + ' Verknuepfungsarten, ' + str(len(ents)) + ' Entscheide')
+      + str(len(aks)) + ' Aggregatsklassen, ' + str(len(vas)) + ' Verknuepfungsarten, ' + str(len(kks)) + ' Komponentenkonfigurationen, '
+      + str(len(gvs)) + ' Geschaeftsobjektvorlagen, ' + str(len(ents)) + ' Entscheide')
 for tag, lst in (('FEHLER', errors), ('WARNUNG', warnings), ('AKZEPTIERT', infos)):
     for m in lst:
         print('[' + tag + '] ' + m)
