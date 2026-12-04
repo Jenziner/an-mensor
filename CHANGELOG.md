@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.3.0
+
+Fachdaten (Durchstich 4).
+
+- Neue Typen in `typen.yaml`: `registerkarten` (RK-), `fachdatenkataloge` (FK-, mit Katalogwerten) und `fachdaten` (FD-, mit Datentyp, Registerkarte und Zuordnung zu Dossiertyp oder Geschäftsart).
+- Playbook: neuer Abschnitt 4e mit den Regeln für Registerkarten, Fachdaten-Kataloge und alle zwölf Datentypen (Text, URL, Uhrzeit, Ja/Nein, Ganzzahl, Festkomma, Fließkomma, Datum, Datum mit Uhrzeit, Berechnet, Katalog, Objektzeiger). Runde 4 (Fachdaten) ist ausgearbeitet.
+- Regeln: mindestens eine eigene Registerkarte nach der Hauptaufgabe der GeKonf; Pflichtfelder zurückhaltend, Ausnahme Ja/Nein; Aktivierungsbedingung bevorzugt schreibgeschützt statt ausgeblendet; Validierungsregeln, Aggregate, Fachdatenobjekte und Dokumentfelder sind noch nicht Teil der Spezifikation; Bezeichner folgen `Departement_Amt_GeKonf_Typ`.
+- Klare Begriffe: Fachdaten-Katalog (die Liste), Katalogwert (der Listeneintrag) und Fachdatum vom Typ Katalog (das Feld am Objekt).
+- `ans_check.py` prüft Registerkarten, Fachdaten-Kataloge und Fachdaten (Datentyp, Registerkarte, Katalogbezug, Berechnet, Objektzeiger, Aktivierung, Verwendung) und warnt bei Pflichtfeldern.
+- Nicht enthalten: Aggregate und Aggregatsklassen, Fachdatenobjekte (nächster Teil), Validierungsregeln, Dokumentfelder.
+
 ## v2.2.0
 
 Gruppen und Prozesse (Durchstich 3).
