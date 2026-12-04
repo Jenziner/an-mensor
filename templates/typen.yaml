@@ -1,6 +1,7 @@
 # spec/typen.yaml - ab Runde 0 immer vorhanden, zunaechst mit leeren Listen.
 # IDs: DT- (Dossiertyp), GA- (Geschaeftsart), PV- (bestehende Prozessvorlage), OP- (Ordnungsposition), GR- (Gruppe), PR- (Prozess),
-#      RK- (Registerkarte), FK- (Fachdaten-Katalog), FD- (Fachdatum), FDOT- (Fachdatenobjekttyp), AK- (Aggregatsklasse), VA- (Verknuepfungsart)
+#      RK- (Registerkarte), FK- (Fachdaten-Katalog), FD- (Fachdatum), FDOT- (Fachdatenobjekttyp), AK- (Aggregatsklasse), VA- (Verknuepfungsart),
+#      KK- (Komponentenkonfiguration), GV- (Geschaeftsobjektvorlage)
 dossiertypen: []
 geschaeftsarten: []
 prozessvorlagen: []                # nur Referenzen auf bestehende Vorlagen, nicht transportiert
@@ -13,6 +14,8 @@ fachdatenobjekttypen: []           # Typen von Stammdatenobjekten (Register), ni
 aggregatsklassen: []               # Klassen fuer Listen (Aggregate) mit eigenen Fachdaten
 verknuepfungsarten: []             # Rollen der Stammdatenverknuepfung zwischen Dossier/Geschaeftsvorfall und Fachdatenobjekt
 fachdaten: []                      # Fachdaten mit Zuordnung zu Dossiertyp, Geschaeftsart, Fachdatenobjekttyp oder Aggregatsklasse
+komponentenkonfigurationen: []     # systemweite Konfiguration einer Komponente mit Eigenschaften und Standardwerten
+geschaeftsobjektvorlagen: []       # Dossiervorlagen mit Prozessvorbelegung und Initialisierungsskripten
 nicht_abgebildet: []
 
 # Beispiel fuer einen Eintrag:
@@ -146,5 +149,29 @@ nicht_abgebildet: []
 #       - {ref: FDOT-001}
 #     quellen: [UC-003]
 #     entscheid: ENT-012
+# komponentenkonfigurationen:        # wie frueher INI-Dateien: eine systemweite Konfiguration je Komponente und GeKonf, nur wenn die GeKonf sie braucht
+#   - id: KK-001
+#     typ: Zuweisung                 # Kuerzel fuer die TransportID
+#     bezeichnung: {de: Zuweisung Sektion}          # Name der Konfiguration
+#     konfigurationstyp_id: 00000000-0000-0000-0000-000000000000   # GUID der Komponente (liefert der Benutzer)
+#     werte:                         # Eigenschaft und Standardwert, beides Text; die Eigenschaften bestimmt die Komponente
+#       - {eigenschaft: DefaultSektion, wert: Schifffahrt}
+#       - {eigenschaft: HttpTimeoutInSeconds, wert: 60}
+#       # Keine Geheimnisse (Passwort, Schluessel): der Wert steht im Klartext in Spezifikation, Repo und Excel; hoechstens den Namen des Vault-Eintrags
+#     quellen: [UC-003]
+#     entscheid: ENT-013
+# geschaeftsobjektvorlagen:          # Dossiervorlagen; die Stammordnervorlage legt and automatisch an
+#   - id: GV-001
+#     typ: Zulassung                 # Kuerzel fuer die TransportID
+#     bezeichnung: {de: Zulassung}   # Name der Vorlage, de Pflicht
+#     dossiertyp: DT-001
+#     prozess: PR-001                # optional: neuer Prozess (PR-) oder bestehende Vorlage (PV-); wird als zu startender Prozess vorbelegt
+#     # geschaeftszeichen_subdossier: Numerator   # Standard; andere Werte sind nicht verifiziert
+#     skript_vor: |                  # Normalfall: Initialisierung vor dem Erstellen der untergeordneten Objekte
+#       createdFromTemplate.#{{fd:FD-001}} = (from c in SpecialdataCatalogValue where c.Identifier.Equals("{{kw:FK-001/Offen}}") select c).FirstOrDefault();
+#       // Platzhalter: {{fd:FD-xxx}} Bezeichner des Fachdatums, {{kw:FK-xxx/Wert}} Bezeichner des Katalogwerts, {{id:VA-xxx}} TransportID (auch FDOT-, AK-)
+#     # skript_nach: |               # selten noetig: nach dem Erstellen der untergeordneten Objekte
+#     quellen: [UC-003]
+#     entscheid: ENT-014
 # nicht_abgebildet:
 #   - {uc: UC-011, grund: Wird ausserhalb von ActaNova erledigt}
