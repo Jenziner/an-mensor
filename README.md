@@ -11,7 +11,7 @@ Teil der Kette: **scriba** (fachliche Use-Case-Doku) → **an-mensor** (ActaNova
 | `system-prompt.md` | Text für das Instructions-Feld des Spaces |
 | `playbook.md` | Verbindliches Regelwerk (Denkmodell, Runden, Entscheidungsprotokoll) |
 | `templates/` | Vorlagen: Kontext, Status, Entscheidung, Rückfragen, `typen.yaml`, Start-Prompt, Action |
-| `tools/an-mensor_check.py` | Deterministischer Check der Spezifikation (wird ins Projekt-Repo kopiert) |
+| `tools/mensor_check.py` | Deterministischer Check der Spezifikation (wird ins Projekt-Repo kopiert) |
 | `CHANGELOG.md` | Änderungen je Version |
 
 ## Struktur des Projekt-Repos
@@ -21,7 +21,7 @@ Teil der Kette: **scriba** (fachliche Use-Case-Doku) → **an-mensor** (ActaNova
 docs/                UC-Doku (scriba)
 spec/                ActaNova-Spezifikation (an-mensor)
 code/                Transportdateien und Import-Log (an-machinator)
-tools/               Skripte (an-mensor_check.py, build_transport.py)
+tools/               Skripte (mensor_check.py, build_transport.py)
 README.md
 ```
 

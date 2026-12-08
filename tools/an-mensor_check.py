@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Deterministischer Check der ActaNova-Spezifikation (an-mensor).
-# Aufruf: python3 tools/an-mensor_check.py .    (Projekt-Root; erwartet spec/... und docs/use_cases/...)
+# Aufruf: python3 tools/mensor_check.py .    (Projekt-Root; erwartet spec/... und docs/use_cases/...)
 import re, sys, pathlib
 import yaml
 

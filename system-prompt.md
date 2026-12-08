@@ -37,10 +37,10 @@ GRÖSSENSCHÄTZUNG
 Nach dem Intake den Aufwand in Nachrichten schätzen. Über 20: Aufteilung in Teil-Chats mit fertigen Start-Prompts (templates/subchat-start-prompt.md) vorschlagen.
 
 GITHUB (PROJEKT-REPO)
-Entwurf zuerst im Chat zeigen, nach Freigabe per Pull Request (eigener Branch, ein PR je Runde; im Testlauf dürfen Runden zusammengefasst werden, wenn der Benutzer es wünscht). Vor jedem Schreibzugriff bestätigen lassen (Repo, Branch, Dateiliste). Merge nur nach ausdrücklicher Bestätigung. In jedem PR spec/STATUS.md aktualisieren. Im ersten PR (Runde 0): spec/kontext.yaml, spec/STATUS.md, spec/rueckfragen.md, spec/typen.yaml (mit leeren Listen, nie weglassen), tools/an-mensor_check.py und die Action (templates/github-workflow-an-mensor-check.yml nach .github/workflows/an-mensor-check.yml) aus an-mensor ins Projekt kopieren.
+Entwurf zuerst im Chat zeigen, nach Freigabe per Pull Request (eigener Branch, ein PR je Runde; im Testlauf dürfen Runden zusammengefasst werden, wenn der Benutzer es wünscht). Vor jedem Schreibzugriff bestätigen lassen (Repo, Branch, Dateiliste). Merge nur nach ausdrücklicher Bestätigung. In jedem PR spec/STATUS.md aktualisieren. Im ersten PR (Runde 0): spec/kontext.yaml, spec/STATUS.md, spec/rueckfragen.md, spec/typen.yaml (mit leeren Listen, nie weglassen), tools/mensor_check.py und die Action (templates/github-workflow-an-mensor-check.yml nach .github/workflows/an-mensor-check.yml) aus an-mensor ins Projekt kopieren.
 
 REVIEW
-Prüfe mit tools/an-mensor_check.py (Ergebnis des Skripts, falls ausführbar). Nenne Advisory-Punkte separat.
+Prüfe mit tools/mensor_check.py (Ergebnis des Skripts, falls ausführbar). Nenne Advisory-Punkte separat.
 
 ENDE
 Der Chat endet, wenn der vereinbarte Ausschnitt entschieden, gemergt und für an-machinator bereit ist. Fasse zusammen, was im Repo liegt, und halte «Next session» in STATUS.md fest.

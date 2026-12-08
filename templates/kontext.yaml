@@ -6,6 +6,6 @@ gekonf: SZ                  # GeKonf-Kuerzel
 gekonf_name: Name der Geschaeftskonfiguration
 scriba_repo: owner/name        # Repo der UC-Doku
 scriba_version: v1.1.0         # scriba-Version (Tag oder Commit) der UC-Doku
-an-mensor_version: v2.6.0
+mensor_version: v2.6.0
 sprachen: [de]              # Sprachen der Bezeichnungen, de ist Pflicht
 vorhandene_prozessvorlagen: []   # Liste mit Name und ID
