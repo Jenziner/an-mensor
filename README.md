@@ -1,8 +1,8 @@
 # an-mensor – ActaNova-Spezifikation
 
-Toolkit für KI-gestützte Erstellung der ActaNova-Spezifikation aus einer abgenommenen Use-Case-Doku. Ein Perplexity-Space (oder ein anderes KI-Tool) liest dieses Repo und führt einen Business Analyst im Chat durch die Entscheidungen. Das Ergebnis landet per Pull Request im Projekt-Repo.
+Mensor ist der Spezifikations-Agent des ActaNova-Pfads der Methode [BRASSON](https://github.com/Jenziner/brasson). Toolkit für KI-gestützte Erstellung der ActaNova-Spezifikation aus einer abgenommenen Use-Case-Doku. Ein Space bzw. Projekt (Perplexity, ChatGPT, Claude) liest dieses Repo und führt einen Business Analyst im Chat durch die Entscheidungen. Das Ergebnis landet per Pull Request im Projekt-Repo.
 
-Teil der Kette: **scriba** (fachliche Use-Case-Doku) → **an-mensor** (ActaNova-Spezifikation) → **an-machinator** (ActaNova-GeKonf Development, Transportdateien).
+Teil der Kette: **Scriba** (`scriba`, technologieneutrale Use-Case-Doku) → Plattform-Entscheid → **Mensor** (`an-mensor`, ActaNova-Spezifikation) → **Machinator** (`an-machinator`, Transportdateien einer GeKonf).
 
 ## Inhalt
 
@@ -17,11 +17,11 @@ Teil der Kette: **scriba** (fachliche Use-Case-Doku) → **an-mensor** (ActaNova
 ## Struktur des Projekt-Repos
 
 ```
-.github/workflows/   Actions (an-mensor-check, build-transport)
+.github/workflows/   Actions (mensor-check, build-transport)
 docs/                UC-Doku (scriba)
 spec/                ActaNova-Spezifikation (an-mensor)
 code/                Transportdateien und Import-Log (an-machinator)
-tools/               Skripte (mensor_check.py, build_transport.py)
+tools/               Skripte (mensor_check.py aus an-mensor; build_transport.py, fachdaten.py, vorlagen.py und schema/ aus an-machinator)
 README.md
 ```
 
@@ -37,14 +37,24 @@ Fallback ohne Zugriff auf dieses Repo: `playbook.md` und den Ordner `templates/`
 
 Semantic Versioning (`vMAJOR.MINOR.PATCH`), Tag und GitHub Release je Version, Notizen aus `CHANGELOG.md`. `main` wird nur per Pull Request geändert. Der System-Prompt verweist auf einen Tag.
 
-## Roadmap
+## Abgedeckt (v2.6.0)
 
-- v2.1.0: Ordnungsposition als Aktivierung der GeKonf (Dossiertypzuordnung).
-- v2.2.0: Fachdaten (Registerkarten, Kataloge, Eigenschaften, Fachdatenobjekttypen, Zuordnungen).
-- v2.3.0: Prozess in einer Minimalvariante (Teilprozesse Eingang, Verarbeitung, Ausgang).
-- Offen: Aufbewahrung, Eingänge (Eingangstypzuordnung), Stammdatenverknüpfung im Dossier, Komponentenkonfiguration.
+- Dossiertypen, Geschäftsarten und ihre Zuordnungen
+- Ordnungsposition als Aktivierung der GeKonf
+- Gruppen und Prozesse (Eingang, Verarbeitung, Ausgang; Standard- und freie Aktivität, Benachrichtigung, Parallelität, Auswahl)
+- Registerkarten, Fachdaten-Kataloge und Fachdaten (13 Datentypen)
+- Stammdaten-Typen: Fachdatenobjekttypen, Aggregatsklassen, Verknüpfungsarten
+- Komponentenkonfiguration und Geschäftsobjektvorlagen
 
-Jede Erweiterung wird aus einem echten Beispielexport abgeleitet und mit einem Import getestet.
+## Noch nicht abgedeckt
+
+- Geschäftsobjekte: Eingänge, Ausgänge, Dokumente, weitere Stammdaten (Personen, Organisationen)
+- Prozesse: Befehlsaktivitäten (nur `SetRecipient` ist berücksichtigt, der Rest nicht beschrieben), Schlaufen
+- Fachdaten: Aktivierungsbedingungen, Validierungsregeln, Dokumentfelder, korrekte Ausdrücke bei berechneten Fachdaten
+- Aufbewahrung, Eingangstypzuordnung, Geschäftsvorfall- und Ordnervorlagen, mandantenfähige Komponentenkonfiguration
+- Allgemein: SEDEX, Organisationsverteiler, Expertensuchen
+
+Der Agent fragt zu einigen Punkten Fragmente ab, die Umsetzung ist aber noch nicht tragfähig. Details: BRASSON-Anleitung, Kapitel «Versionen und Grenzen». Jede Erweiterung wird aus einem echten Beispielexport abgeleitet und mit einem Import getestet.
 
 ## Offen
 

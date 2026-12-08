@@ -7,7 +7,7 @@ import yaml
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 sp = root / 'spec'
 errors, warnings, infos = [], [], []
-ign = sp / 'an-mensor-check-ignore.txt'
+ign = sp / 'mensor-check-ignore.txt'
 ignore = [l.strip() for l in ign.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')] if ign.exists() else []
 
 DYN = {'Federfuehrung', 'FederfuehrungMitGruppenbeteiligung', 'FederfuehrungOhneGruppenbeteiligung', 'ProzesseigentuemerMitGruppe',
@@ -404,7 +404,7 @@ if rf.exists():
     if n:
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
-print('an-mensor-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
+print('mensor-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
       + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(fdots)) + ' Fachdatenobjekttypen, '
       + str(len(aks)) + ' Aggregatsklassen, ' + str(len(vas)) + ' Verknuepfungsarten, ' + str(len(kks)) + ' Komponentenkonfigurationen, '
       + str(len(gvs)) + ' Geschaeftsobjektvorlagen, ' + str(len(ents)) + ' Entscheide')

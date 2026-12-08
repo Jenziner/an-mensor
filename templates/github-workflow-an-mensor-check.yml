@@ -1,5 +1,5 @@
-# Ins Projekt-Repo kopieren nach .github/workflows/an-mensor-check.yml
-name: an-mensor-check
+# Ins Projekt-Repo kopieren nach .github/workflows/mensor-check.yml
+name: mensor-check
 on:
   pull_request:
     paths: ["spec/**", "docs/**", "tools/**"]
