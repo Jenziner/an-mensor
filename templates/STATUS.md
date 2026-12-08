@@ -12,8 +12,8 @@
 | Gesprächssprache / Dokumentsprache | [Deutsch / Deutsch] |
 | Anrede | Du / Sie |
 | Freigabe | [Person/Rolle] |
-| ans-Version | [z. B. v1.0.0] |
-| ucg-Version der UC-Doku | [z. B. v1.0.0] |
+| an-mensor-Version | [z. B. v2.6.0] |
+| scriba-Version der UC-Doku | [z. B. v1.1.0] |
 
 ## Ausschnitt (Durchstich)
 
@@ -31,7 +31,7 @@ Siehe `rueckfragen.md`. Offene: [Anzahl]
 
 ## Typen
 
-| ID | Art | Typ-Kürzel | Entscheid | Bereit für and |
+| ID | Art | Typ-Kürzel | Entscheid | Bereit für an-machinator |
 |---|---|---|---|---|
 | DT-001 | Dossiertyp | [Kürzel] | ENT-001 | nein |
 

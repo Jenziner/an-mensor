@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Deterministischer Check der ActaNova-Spezifikation (ans).
-# Aufruf: python3 tools/ans_check.py .    (Projekt-Root; erwartet spec/... und docs/use_cases/...)
+# Deterministischer Check der ActaNova-Spezifikation (an-mensor).
+# Aufruf: python3 tools/an-mensor_check.py .    (Projekt-Root; erwartet spec/... und docs/use_cases/...)
 import re, sys, pathlib
 import yaml
 
 root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 sp = root / 'spec'
 errors, warnings, infos = [], [], []
-ign = sp / 'ans-check-ignore.txt'
+ign = sp / 'an-mensor-check-ignore.txt'
 ignore = [l.strip() for l in ign.read_text(encoding='utf-8').splitlines() if l.strip() and not l.startswith('#')] if ign.exists() else []
 
 DYN = {'Federfuehrung', 'FederfuehrungMitGruppenbeteiligung', 'FederfuehrungOhneGruppenbeteiligung', 'ProzesseigentuemerMitGruppe',
@@ -40,7 +40,7 @@ def load(p, required=True):
 
 SEG = re.compile(r'^[A-Za-z0-9]+$')
 ctx = load(sp / 'kontext.yaml')
-for k in ('departement', 'amt', 'gekonf', 'gekonf_name', 'ucg_repo', 'ucg_version'):
+for k in ('departement', 'amt', 'gekonf', 'gekonf_name', 'scriba_repo', 'scriba_version'):
     if not ctx.get(k):
         report('E', 'kontext.yaml: ' + k + ' fehlt')
 for k in ('departement', 'amt', 'gekonf'):
@@ -404,7 +404,7 @@ if rf.exists():
     if n:
         report('W', str(n) + ' offene Rueckfragen in rueckfragen.md')
 
-print('ans-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
+print('an-mensor-Check: ' + str(len(dts)) + ' Dossiertypen, ' + str(len(gas)) + ' Geschaeftsarten, ' + str(len(ops)) + ' Ordnungspositionen, ' + str(len(grs)) + ' Gruppen, ' + str(len(prs)) + ' Prozesse, '
       + str(len(rks)) + ' Registerkarten, ' + str(len(fks)) + ' Fachdaten-Kataloge, ' + str(len(fds)) + ' Fachdaten, ' + str(len(fdots)) + ' Fachdatenobjekttypen, '
       + str(len(aks)) + ' Aggregatsklassen, ' + str(len(vas)) + ' Verknuepfungsarten, ' + str(len(kks)) + ' Komponentenkonfigurationen, '
       + str(len(gvs)) + ' Geschaeftsobjektvorlagen, ' + str(len(ents)) + ' Entscheide')

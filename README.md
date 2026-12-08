@@ -1,8 +1,8 @@
-# ans – ActaNova-Spezifikation
+# an-mensor – ActaNova-Spezifikation
 
 Toolkit für KI-gestützte Erstellung der ActaNova-Spezifikation aus einer abgenommenen Use-Case-Doku. Ein Perplexity-Space (oder ein anderes KI-Tool) liest dieses Repo und führt einen Business Analyst im Chat durch die Entscheidungen. Das Ergebnis landet per Pull Request im Projekt-Repo.
 
-Teil der Kette: **ucg** (fachliche Use-Case-Doku) → **ans** (ActaNova-Spezifikation) → **and** (ActaNova-GeKonf Development, Transportdateien).
+Teil der Kette: **scriba** (fachliche Use-Case-Doku) → **an-mensor** (ActaNova-Spezifikation) → **an-machinator** (ActaNova-GeKonf Development, Transportdateien).
 
 ## Inhalt
 
@@ -11,17 +11,17 @@ Teil der Kette: **ucg** (fachliche Use-Case-Doku) → **ans** (ActaNova-Spezifik
 | `system-prompt.md` | Text für das Instructions-Feld des Spaces |
 | `playbook.md` | Verbindliches Regelwerk (Denkmodell, Runden, Entscheidungsprotokoll) |
 | `templates/` | Vorlagen: Kontext, Status, Entscheidung, Rückfragen, `typen.yaml`, Start-Prompt, Action |
-| `tools/ans_check.py` | Deterministischer Check der Spezifikation (wird ins Projekt-Repo kopiert) |
+| `tools/an-mensor_check.py` | Deterministischer Check der Spezifikation (wird ins Projekt-Repo kopiert) |
 | `CHANGELOG.md` | Änderungen je Version |
 
 ## Struktur des Projekt-Repos
 
 ```
-.github/workflows/   Actions (ans-check, build-transport)
-docs/                UC-Doku (ucg)
-spec/                ActaNova-Spezifikation (ans)
-code/                Transportdateien und Import-Log (and)
-tools/               Skripte (ans_check.py, build_transport.py)
+.github/workflows/   Actions (an-mensor-check, build-transport)
+docs/                UC-Doku (scriba)
+spec/                ActaNova-Spezifikation (an-mensor)
+code/                Transportdateien und Import-Log (an-machinator)
+tools/               Skripte (an-mensor_check.py, build_transport.py)
 README.md
 ```
 

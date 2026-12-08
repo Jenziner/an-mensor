@@ -160,7 +160,7 @@ nicht_abgebildet: []
 #       # Keine Geheimnisse (Passwort, Schluessel): der Wert steht im Klartext in Spezifikation, Repo und Excel; hoechstens den Namen des Vault-Eintrags
 #     quellen: [UC-003]
 #     entscheid: ENT-013
-# geschaeftsobjektvorlagen:          # Dossiervorlagen; die Stammordnervorlage legt and automatisch an
+# geschaeftsobjektvorlagen:          # Dossiervorlagen; die Stammordnervorlage legt an-machinator automatisch an
 #   - id: GV-001
 #     typ: Zulassung                 # Kuerzel fuer die TransportID
 #     bezeichnung: {de: Zulassung}   # Name der Vorlage, de Pflicht

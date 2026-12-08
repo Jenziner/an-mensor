@@ -1,11 +1,11 @@
 # spec/kontext.yaml - Intake (Schritt 0)
-# Fixwerte von and (Transportkanal, App-Version, Export-Benutzer, Kultur) stehen nicht hier.
+# Fixwerte von an-machinator (Transportkanal, App-Version, Export-Benutzer, Kultur) stehen nicht hier.
 departement: EDI            # Departement-Kuerzel (nur Buchstaben und Ziffern)
 amt: BAHT                   # Amt-Kuerzel
 gekonf: SZ                  # GeKonf-Kuerzel
 gekonf_name: Name der Geschaeftskonfiguration
-ucg_repo: owner/name        # Repo der UC-Doku
-ucg_version: v1.0.0         # ucg-Version (Tag oder Commit) der UC-Doku
-ans_version: v2.0.0
+scriba_repo: owner/name        # Repo der UC-Doku
+scriba_version: v1.1.0         # scriba-Version (Tag oder Commit) der UC-Doku
+an-mensor_version: v2.6.0
 sprachen: [de]              # Sprachen der Bezeichnungen, de ist Pflicht
 vorhandene_prozessvorlagen: []   # Liste mit Name und ID
